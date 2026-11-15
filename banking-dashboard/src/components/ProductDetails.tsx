@@ -3,6 +3,7 @@ import { formatINR } from "../utils/format.js";
 import LoanCalculator from "./LoanCalculator.js";
 import AmortizationSchedule from "./AmortizationSchedule.js";
 import CardControls from "./CardControls.js";
+import { IconClose, IconCheckCircle, IconXCircle } from "./icons.js";
 import type {
   Product,
   InterestType,
@@ -55,30 +56,47 @@ export default function ProductDetails({
 
   function CheckIcon({ pass }: { pass: boolean }) {
     return pass ? (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="check-icon check-pass">
-        <circle cx="8" cy="8" r="7" fill="var(--emerald)" />
-        <path d="M5 8l2 2 4-4" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <div className="check-icon-circle check-circle-pass" aria-hidden="true">
+        <IconCheckCircle size={18} />
+      </div>
     ) : (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="check-icon check-fail">
-        <circle cx="8" cy="8" r="7" fill="var(--crimson)" />
-        <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
+      <div className="check-icon-circle check-circle-fail" aria-hidden="true">
+        <IconXCircle size={18} />
+      </div>
     );
   }
 
   return (
     <dialog
       ref={ref}
-      className="dialog dialog-wide"
+      className="dialog dialog-wide modern-modal-dialog"
       aria-labelledby="dialog-title"
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
     >
-      <div className="dialog-body">
+      <div className="dialog-body modern-dialog-body">
+        {/* Decorative Drag Handle on Mobile */}
+        <div className="sheet-drag-handle" aria-hidden="true" />
+
+        {/* Dialog Sticky Header */}
+        <header className="dialog-header-sticky">
+          <div className="dialog-header-titles">
+            <span className="dialog-category-badge">{categoryLabel} · {product.status}</span>
+            <h2 id="dialog-title" className="dialog-title">{product.name}</h2>
+          </div>
+          <button
+            type="button"
+            className="dialog-close-icon-btn"
+            onClick={() => ref.current?.close()}
+            aria-label="Close details"
+          >
+            <IconClose size={20} />
+          </button>
+        </header>
+
         {/* Loan Sub-tabs for Overview / Calculator / Schedule */}
         {isLoan && (
-          <div className="dialog-nav-tabs" role="tablist" aria-label="Loan details views">
+          <div className="dialog-nav-tabs modern-dialog-tabs" role="tablist" aria-label="Loan details views">
             <button
               type="button"
               role="tab"
@@ -109,9 +127,9 @@ export default function ProductDetails({
           </div>
         )}
 
-        {/* Credit Card Sub-tabs for Controls */}
+        {/* Card Sub-tabs if card controls exist */}
         {hasCardControls && (
-          <div className="dialog-nav-tabs" role="tablist" aria-label="Card details views">
+          <div className="dialog-nav-tabs modern-dialog-tabs" role="tablist" aria-label="Credit card views">
             <button
               type="button"
               role="tab"
@@ -133,7 +151,7 @@ export default function ProductDetails({
           </div>
         )}
 
-        <div className="dialog-scroll">
+        <div className="dialog-scroll modern-dialog-scroll">
           {cardSettings?.isFrozen && activeTab === "overview" && (
             <div className="frozen-notice" role="alert" style={{ marginBottom: 12 }}>
               <span className="notice-icon" aria-hidden="true">❄️</span>
@@ -146,16 +164,13 @@ export default function ProductDetails({
 
           {activeTab === "overview" && (
             <>
-              <p className="card-category">{categoryLabel} · {product.status}</p>
-              <h2 id="dialog-title" className="dialog-title">{product.name}</h2>
-
               {interestType && (
                 <div className={"rate-note rate-" + product.interestType}>
                   <strong>{interestType.label}.</strong> {interestType.description}
                 </div>
               )}
 
-              <dl className="detail-list">
+              <dl className="detail-list modern-detail-list">
                 {[...product.metrics, ...product.details].map((row) => (
                   <div key={row.label} className="detail-row">
                     <dt>{row.label}</dt>
@@ -166,16 +181,16 @@ export default function ProductDetails({
 
               {/* Eligibility section for loans */}
               {isLoan && eligibility && (
-                <section className="dialog-eligibility" aria-labelledby="elig-heading">
+                <section className="dialog-eligibility modern-elig-section" aria-labelledby="elig-heading">
                   <h3 id="elig-heading" className="elig-section-heading">
-                    Eligibility for {userName}
+                    Eligibility Checklist for {userName}
                   </h3>
 
                   {eligibility.result === "already_holds" ? (
-                    <p className="elig-already">You already hold this product.</p>
+                    <p className="elig-already">You already hold this loan product in your portfolio.</p>
                   ) : (
                     <>
-                      <ul className="elig-checklist" role="list">
+                      <ul className="elig-checklist modern-checklist" role="list">
                         {(eligibility.checks || []).map((c) => (
                           <li key={c.id || c.label} className={"elig-item" + (c.pass ? "" : " elig-item-fail")}>
                             <CheckIcon pass={c.pass} />
@@ -188,7 +203,7 @@ export default function ProductDetails({
                       </ul>
 
                       {eligibility.result === "not_eligible" && (
-                        <div className="elig-qualify" aria-labelledby="qualify-heading">
+                        <div className="elig-qualify modern-qualify-box" aria-labelledby="qualify-heading">
                           <h4 id="qualify-heading" className="elig-qualify-heading">How to qualify</h4>
                           <ul className="elig-qualify-list" role="list">
                             {(eligibility.checks || [])
@@ -204,8 +219,8 @@ export default function ProductDetails({
                       )}
 
                       {eligibility.result === "eligible" && eligibility.maxAmount != null && (
-                        <div className="elig-terms">
-                          <p className="elig-terms-heading">Indicative terms</p>
+                        <div className="elig-terms modern-terms-card">
+                          <p className="elig-terms-heading">Indicative Pre-Approved Terms</p>
                           <dl className="detail-list">
                             <div className="detail-row">
                               <dt>Maximum amount</dt>
@@ -224,9 +239,6 @@ export default function ProductDetails({
                               <dd>{interestType ? interestType.label : "—"}</dd>
                             </div>
                           </dl>
-                          <p className="elig-disclaimer">
-                            Rates are indicative only. Final terms are subject to credit assessment.
-                          </p>
                         </div>
                       )}
                     </>
@@ -259,7 +271,8 @@ export default function ProductDetails({
           )}
         </div>
 
-        <div className="dialog-footer">
+        {/* Dialog Sticky Footer Actions */}
+        <footer className="dialog-footer modern-dialog-footer">
           <button type="button" className="cta cta-secondary" onClick={() => ref.current?.close()}>
             Close
           </button>
@@ -275,7 +288,7 @@ export default function ProductDetails({
               Apply for loan
             </button>
           )}
-        </div>
+        </footer>
       </div>
     </dialog>
   );

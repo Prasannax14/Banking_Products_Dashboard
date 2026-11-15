@@ -8380,3 +8380,469 @@ html[data-theme="dark"] body {
   line-height: var(--type-body-line);
   color: var(--text-secondary);
 }
+
+
+/* =========================================================
+   STEP 6: DIALOGS, SHEETS, STEPPERS, CALCULATORS & CHARTS
+   ========================================================= */
+
+/* Shared Dialog / Sheet Styling (20px radius, 4px teal top accent, overlay shadow) */
+dialog,
+.dialog,
+.modern-modal-dialog {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-color) !important;
+  border-top: 4px solid var(--teal) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-overlay) !important;
+  padding: 0 !important;
+  max-width: 680px;
+  width: 90%;
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+dialog::backdrop,
+.profile-backdrop,
+.modal-backdrop {
+  background: rgba(10, 37, 64, 0.65) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+/* Mobile Bottom Sheet */
+@media (max-width: 640px) {
+  dialog,
+  .dialog,
+  .modern-modal-dialog,
+  .modal-dialog-wide,
+  .transfer-dialog {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: auto 0 0 0 !important;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0 !important;
+    border-bottom: none !important;
+    max-height: 92vh !important;
+  }
+}
+
+.sheet-drag-handle {
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--slate);
+  opacity: 0.35;
+  margin: var(--space-8) auto var(--space-4) auto;
+  display: block;
+}
+
+/* Sticky Dialog Header & Footer */
+.dialog-header-sticky,
+.modal-header-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
+  padding: var(--space-16) var(--space-24);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.dialog-header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dialog-category-badge {
+  font-size: var(--type-caption-size);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.dialog-close-icon-btn,
+.modal-close-btn {
+  background: transparent !important;
+  border: none !important;
+  color: var(--text-secondary) !important;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--motion-hover);
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.dialog-close-icon-btn:hover,
+.modal-close-btn:hover {
+  background: var(--bg-surface-subtle) !important;
+  color: var(--text-heading) !important;
+}
+
+.modern-dialog-scroll {
+  padding: var(--space-24);
+  max-height: calc(78vh - 120px);
+  overflow-y: auto;
+}
+
+.modern-dialog-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-color);
+  padding: var(--space-16) var(--space-24);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-12);
+}
+
+/* Dialog Subtabs */
+.modern-dialog-tabs {
+  display: flex;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-24);
+  background: var(--bg-surface-subtle);
+  border-bottom: 1px solid var(--border-color);
+  overflow-x: auto;
+}
+
+/* Eligibility Checklist */
+.modern-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: var(--space-16) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-icon-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.check-circle-pass {
+  background: var(--emerald-tint);
+  color: var(--emerald);
+}
+
+.check-circle-fail {
+  background: var(--crimson-tint);
+  color: var(--crimson);
+}
+
+/* How to Qualify in Soft Teal-Tinted Box */
+.modern-qualify-box {
+  background: var(--teal-tint) !important;
+  border: 1px solid rgba(0, 212, 178, 0.35) !important;
+  border-radius: var(--radius-md) !important;
+  padding: var(--space-16) var(--space-20) !important;
+  margin: var(--space-16) 0 !important;
+}
+
+.modern-qualify-box h4 {
+  margin: 0 0 var(--space-8) 0;
+  color: #007a67;
+  font-family: var(--font-sans);
+  font-size: var(--type-small-size);
+  font-weight: 700;
+}
+
+/* Multi-Step Flows: Stepper with Numbered Circles Joined by a Line */
+.stepper-progress,
+.transfer-stepper {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  position: relative !important;
+  margin: var(--space-24) 0 !important;
+  padding: 0 var(--space-16) !important;
+}
+
+.stepper-progress::before,
+.transfer-stepper::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 16px !important;
+  left: 36px !important;
+  right: 36px !important;
+  height: 2px !important;
+  background: var(--border-color) !important;
+  z-index: 1 !important;
+}
+
+.step-item,
+.step-indicator {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.step-num,
+.step-circle {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  background: var(--bg-surface) !important;
+  border: 2px solid var(--border-color) !important;
+  color: var(--text-secondary) !important;
+  font-weight: 700 !important;
+  font-size: var(--type-caption-size) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all var(--motion-hover) !important;
+}
+
+.step-item.active .step-num,
+.step-indicator.active .step-circle {
+  border-color: var(--teal) !important;
+  background: var(--teal) !important;
+  color: var(--navy) !important;
+  box-shadow: 0 0 0 4px rgba(0, 212, 178, 0.25) !important;
+}
+
+.step-item.complete .step-num,
+.step-indicator.done .step-circle {
+  border-color: var(--emerald) !important;
+  background: var(--emerald) !important;
+  color: #ffffff !important;
+}
+
+.step-label {
+  font-family: var(--font-sans) !important;
+  font-size: var(--type-caption-size) !important;
+  font-weight: 600 !important;
+  color: var(--text-secondary) !important;
+  white-space: nowrap !important;
+}
+
+/* 24px Field Spacing in Multi-Step Forms */
+.calc-group,
+.field-group,
+.transfer-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24) !important;
+}
+
+.field-label,
+label.calc-label {
+  font-family: var(--font-sans);
+  font-size: var(--type-small-size);
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-bottom: var(--space-4);
+  display: block;
+}
+
+/* Calculator Sliders: 6px track, teal fill, 24px navy thumb with white ring */
+.modern-range-slider,
+input[type="range"].calc-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px !important;
+  border-radius: 3px;
+  background: var(--bg-surface-subtle);
+  outline: none;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  margin: var(--space-12) 0;
+}
+
+.modern-range-slider::-webkit-slider-thumb,
+input[type="range"].calc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 50% !important;
+  background: var(--navy) !important;
+  border: 3px solid #ffffff !important;
+  box-shadow: 0 2px 6px rgba(10, 37, 64, 0.35) !important;
+  cursor: pointer;
+  transition: transform var(--motion-hover);
+}
+
+.modern-range-slider::-webkit-slider-thumb:hover,
+input[type="range"].calc-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px rgba(0, 212, 178, 0.35) !important;
+}
+
+.modern-range-slider::-moz-range-thumb,
+input[type="range"].calc-slider::-moz-range-thumb {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 50% !important;
+  background: var(--navy) !important;
+  border: 3px solid #ffffff !important;
+  box-shadow: 0 2px 6px rgba(10, 37, 64, 0.35) !important;
+  cursor: pointer;
+}
+
+.calc-value-pill {
+  font-family: var(--font-sans);
+  font-size: var(--type-small-size);
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Three Stat Tiles Breakdown in Calculators */
+.calc-stat-tiles-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-16);
+  margin-top: var(--space-24);
+}
+
+@media (max-width: 640px) {
+  .calc-stat-tiles-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.calc-stat-tile {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.calc-stat-tile.tile-primary-emi {
+  background: var(--teal-tint);
+  border-color: var(--teal);
+}
+
+.calc-stat-label {
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.calc-stat-number {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 600;
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-stat-sub {
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+
+/* Status Tracker: Vertical Line with Done & Pulsing Ring */
+.status-stepper {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: var(--space-24) 0;
+  position: relative;
+}
+
+.stepper-node {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+  position: relative;
+  padding-bottom: var(--space-24);
+}
+
+.stepper-node:last-child {
+  padding-bottom: 0;
+}
+
+.node-marker {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-surface-subtle);
+  border: 2px solid var(--border-color);
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: var(--type-caption-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 2;
+  transition: all var(--motion-hover);
+}
+
+.stepper-node.completed .node-marker {
+  background: var(--teal) !important;
+  border-color: var(--teal) !important;
+  color: var(--navy) !important;
+}
+
+.stepper-node.current .node-marker {
+  background: var(--navy) !important;
+  border-color: var(--teal) !important;
+  color: var(--teal) !important;
+  animation: pulseRing 1.8s infinite;
+}
+
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0px rgba(0, 212, 178, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(0, 212, 178, 0); }
+  100% { box-shadow: 0 0 0 0px rgba(0, 212, 178, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepper-node.current .node-marker {
+    animation: none !important;
+    box-shadow: 0 0 0 4px var(--teal-tint) !important;
+  }
+}
+
+.stepper-line {
+  position: absolute;
+  left: 15px;
+  top: 32px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-color);
+  z-index: 1;
+}
+
+.stepper-line.active {
+  background: var(--teal);
+}
+
+/* Charts: 8px Rounded Bars, Subtle Gridlines */
+svg rect[rx] {
+  rx: 8px;
+}
