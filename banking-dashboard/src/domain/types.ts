@@ -110,6 +110,23 @@ export interface ProductRecommendation {
 
 export type ApplicationStatus = "Submitted" | "Under review" | "Approved" | "Rejected";
 
+export type DueSeverity = "overdue" | "urgent" | "soon" | "upcoming";
+export type DueType = "loan_emi" | "credit_card" | "utility";
+
+export interface DueItem {
+  id: string;
+  productId: string;
+  productName: string;
+  category: string;
+  amount: number;
+  dueDate: string;
+  formattedDueDate: string;
+  daysUntilDue: number;
+  severity: DueSeverity;
+  type: DueType;
+  minimumDue?: number;
+}
+
 export interface LoanApplication {
   id: string;
   idempotencyKey: string;

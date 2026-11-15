@@ -4,6 +4,7 @@ import { fetchUsers, fetchSession, loginUser } from "./api/usersApi.js";
 import { fetchApplications, advanceLoanApplication } from "./api/applicationsApi.js";
 import { checkLoanEligibility } from "./utils/loanEligibility.js";
 import { recommendProducts, type RecommendedProducts } from "./utils/recommend.js";
+import { extractDues, getToday } from "./utils/dues.js";
 import {
   parseUrlState,
   serializeUrlState,
@@ -17,6 +18,7 @@ import type {
   InterestType,
   EligibilityResult,
   LoanApplication,
+  DueItem,
 } from "./domain/types.js";
 import CategoryTabs from "./components/CategoryTabs.js";
 import SearchBox from "./components/SearchBox.js";
@@ -36,6 +38,8 @@ import Logo from "./components/Logo.js";
 import UserSwitcher from "./components/UserSwitcher.js";
 import LoanApplicationModal from "./components/LoanApplicationModal.js";
 import ApplicationTracker from "./components/ApplicationTracker.js";
+import MastheadAlertBell from "./components/MastheadAlertBell.js";
+import QuickPayModal from "./components/QuickPayModal.js";
 
 export default function App(): JSX.Element {
   const [data, setData] = useState<ProductsResponse | null>(null);
@@ -54,6 +58,12 @@ export default function App(): JSX.Element {
   const [isInitialized, setIsInitialized] = useState<boolean>(false);
   const [applications, setApplications] = useState<LoanApplication[]>([]);
   const [applyingProduct, setApplyingProduct] = useState<Product | null>(null);
+  const [selectedDue, setSelectedDue] = useState<DueItem | null>(null);
+
+  // Deterministic simulation date: reads ?today=YYYY-MM-DD from URL, or real date
+  const currentDate = useMemo(() => {
+    return typeof window !== "undefined" ? getToday(window.location.search) : "2026-11-01";
+  }, []);
 
   // Load products, users, active session and applications, then initialize state from URL
   const loadData = () => {
@@ -330,6 +340,12 @@ export default function App(): JSX.Element {
   const selectedEligibility =
     selected && selected.category === "loan" ? eligibilityMap[selected.id] : null;
 
+  // Financial obligations & dues extraction
+  const dues = useMemo<DueItem[]>(() => {
+    if (!selectedUser || !data) return [];
+    return extractDues(selectedUser, enrichedProducts, currentDate);
+  }, [selectedUser, enrichedProducts, currentDate, data]);
+
   return (
     <>
       <header className="masthead">
@@ -341,6 +357,11 @@ export default function App(): JSX.Element {
             </div>
             {selectedUser && (
               <div className="masthead-user">
+                <MastheadAlertBell
+                  dues={dues}
+                  onPayNow={(due) => setSelectedDue(due)}
+                  currentDateStr={currentDate}
+                />
                 <UserInfoSwitch checked={infoOpen} onChange={setInfoOpen} />
                 <CopyLinkButton />
                 <UserSwitcher
@@ -362,6 +383,8 @@ export default function App(): JSX.Element {
         <UserInfoBar
           user={selectedUser}
           products={enrichedProducts}
+          dues={dues}
+          onPayNow={(due) => setSelectedDue(due)}
         />
       )}
       {infoOpen && !data && !loadError && (
@@ -502,6 +525,18 @@ export default function App(): JSX.Element {
           onSuccess={(newApp) => {
             setApplications((prev) => [newApp, ...prev.filter((a) => a.id !== newApp.id)]);
             setApplyingProduct(null);
+          }}
+        />
+      )}
+
+      {selectedDue && selectedUser && (
+        <QuickPayModal
+          due={selectedDue}
+          user={selectedUser}
+          isOpen={Boolean(selectedDue)}
+          onClose={() => setSelectedDue(null)}
+          onPaymentSuccess={(_due, _amount) => {
+            // Instant payment simulated feedback
           }}
         />
       )}

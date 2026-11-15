@@ -1,13 +1,20 @@
 import type { JSX } from "react";
 import { formatINR } from "../utils/format.js";
-import type { User, Product } from "../domain/types.js";
+import type { User, Product, DueItem } from "../domain/types.js";
 
 export interface UserInfoBarProps {
   user: User | null;
   products?: Product[];
+  dues?: DueItem[];
+  onPayNow?: (due: DueItem) => void;
 }
 
-export default function UserInfoBar({ user, products = [] }: UserInfoBarProps): JSX.Element | null {
+export default function UserInfoBar({
+  user,
+  products = [],
+  dues = [],
+  onPayNow,
+}: UserInfoBarProps): JSX.Element | null {
   if (!user) return null;
 
   // 1. Credit Card Calculations
@@ -279,6 +286,48 @@ export default function UserInfoBar({ user, products = [] }: UserInfoBarProps): 
             {activeLoans.length > 0
               ? `${activeLoans.length} active loans with total outstanding balance of ${formatINR(totalLoanOutstanding)} and monthly EMI of ${formatINR(user.existingEmi)}.`
               : "No active loans."}
+          </div>
+        </div>
+
+        {/* Upcoming Dues Tile */}
+        <div className="info-tile dues-tile">
+          <div className="info-tile-head">
+            <span className="info-tile-title">Upcoming Dues</span>
+            <span className="loan-active-count">
+              {dues.length} {dues.length === 1 ? "due" : "dues"}
+            </span>
+          </div>
+
+          <div className="dues-tile-body">
+            {dues.length === 0 ? (
+              <p className="no-dues-hint">All accounts are current. No pending dues.</p>
+            ) : (
+              <ul className="info-dues-list" role="list">
+                {dues.slice(0, 3).map((due) => (
+                  <li key={due.id} className="info-due-row">
+                    <div className="due-left-meta">
+                      <span className={`status-pill pill-${due.severity}`}>
+                        {due.severity}
+                      </span>
+                      <strong className="due-item-name">{due.productName}</strong>
+                      <span className="due-date-sub">{due.formattedDueDate}</span>
+                    </div>
+                    <div className="due-right-action">
+                      <span className="due-amount-display">{formatINR(due.amount)}</span>
+                      {onPayNow && (
+                        <button
+                          type="button"
+                          className="cta cta-secondary pay-now-sm-btn"
+                          onClick={() => onPayNow(due)}
+                        >
+                          Pay now
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </div>
