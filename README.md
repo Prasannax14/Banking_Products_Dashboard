@@ -142,6 +142,33 @@
      - Dynamic per-transaction spending limit slider (₹1,000 to credit limit) persisted via `/api/cards/settings`.
      - Real-time visual feedback: frozen cards display a crimson **"Frozen"** badge on the dashboard product card and security notices inside details.
 
+10. **Product Experience: Dark Mode, Hand-Built i18n, Command Palette, Staff RM View & PWA (Phase 16):**
+    - **Flash-Free Dark Mode System:**
+      - Dark theme tokens strictly derived from the Prasanna design system: background `#051322`, card surface `#0A2540`, border `rgba(255,255,255,0.12)`, text `#F8F9FA`, muted text `#94A3B8`, teal accent `#00D4B2`, emerald `#10B981`, and crimson `#EF4444`.
+      - Anti-FOUC initialization script executing synchronously in `index.html` `<head>` prior to first layout paint; checks `localStorage` and `prefers-color-scheme: dark` to prevent flash of wrong theme.
+      - Persistent masthead toggle button (`☀️ / 🌙`) with full screen-reader label synchronization.
+    - **Hand-Built Zero-Library i18n Engine (`src/i18n/`):**
+      - Dedicated translation dictionaries for English (`en.json`), Tamil (`ta.json`), and Hindi (`hi.json`).
+      - Pure interpolation helper `t(key, params)` supporting dynamic parameters (e.g. `{name}`).
+      - Reactive language hook `useTranslation()` synchronizing with URL query state (`?lang=en|ta|hi`), `localStorage`, and updating the root `<html lang="...">` attribute.
+      - Google Font typography fallbacks loaded for Tamil (*Noto Sans Tamil*) and Hindi (*Noto Sans Devanagari*).
+      - **100% Key Parity Test:** Vitest suite (`i18n.test.ts`) verifies that every key defined in `en.json` is present and translated in `ta.json` and `hi.json`.
+      - *Notice:* Machine-assisted Tamil and Hindi translations are provided for demonstration purposes and should be reviewed by a native speaker before production release.
+    - **Accessible Command Palette (`Ctrl+K` / `Cmd+K`):**
+      - Hand-built modal adhering to W3C ARIA Combobox pattern (`role="combobox"`, `role="listbox"`, `aria-activedescendant`, `aria-autocomplete="list"`).
+      - Subsequence fuzzy matching (`fuzzySearch.ts`) querying across Quick Actions (Transfer, Applications, Credit Simulator, Theme, Languages, Reset Data), Customer Profiles (all 7 personas + Staff RM), and Banking Catalog Products.
+      - Full keyboard navigation with `ArrowUp` / `ArrowDown`, `Enter` to execute, `Escape` to close, and automated focus restoration to the previously active element upon exit.
+    - **Staff Relationship Manager (RM) Portal (`StaffView.tsx`):**
+      - Dedicated "Staff (demo)" persona accessible from the User Switcher and Command Palette.
+      - Complete customer portfolio overview table listing all 7 customer profiles with real-time deposit balances, KYC compliance badges, and credit bureau tiers.
+      - **Automated Loan Eligibility Matrix:** Evaluates underwriting rules across all 6 loan products (Personal, Home, Car, Two-Wheeler, Education, Gold) displaying tick marks (`✓`), crosses (`✗`), or `Held` badges with detailed failure hints on hover/focus.
+      - Dynamic filtering by customer name, city, KYC verification status, and credit score tiers.
+      - **Credit Underwriting Dossier Drawer:** Slide-over accessible panel displaying computed Debt-to-Income (DTI) ratio, risk scorecard (Low / Moderate / High Risk), mandatory verification checklist, and senior underwriter commentary.
+      - Instant **"View as Customer"** switch transitioning the session directly to that customer's dashboard.
+    - **Progressive Web App (PWA):**
+      - Configured via `vite-plugin-pwa` with manifest (`name: "Prasanna Banking Dashboard"`, `short_name: "Prasanna"`, `theme_color: "#0A2540"`, `background_color: "#051322"`).
+      - Workbox service worker caching strategy: Cache-First for web fonts and static SVGs/icons, Stale-While-Revalidate for application assets, and strict `NetworkOnly` with `navigateFallbackDenylist: [/^/api/]` ensuring `/api/*` endpoints are never cached.
+
 6. **Loan EMI Calculator & Rate Shock Analysis:**
    - Pure reducing-balance mathematical formula: $P \times r \times \frac{(1+r)^n}{(1+r)^n - 1}$.
    - Live interactive sliders for loan principal and tenure with formatted INR outputs (`aria-valuetext`).

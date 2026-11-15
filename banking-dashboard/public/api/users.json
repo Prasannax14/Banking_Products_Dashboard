@@ -140,5 +140,23 @@
     "accounts": {
       "availableBalance": 42000
     }
+  },
+  {
+    "id": "staff-rm",
+    "name": "Staff (demo)",
+    "age": 38,
+    "city": "Chennai",
+    "employment": "Bank Staff",
+    "monthlyIncome": 150000,
+    "creditScore": 820,
+    "existingEmi": 0,
+    "kyc": "Verified",
+    "maskedPan": "PAN HHHXX0000H",
+    "customerSinceYears": 10,
+    "holdings": {},
+    "accounts": {
+      "availableBalance": 250000,
+      "fixedDeposits": 500000
+    }
   }
 ]

@@ -51,6 +51,9 @@ import QuickPayModal from "./components/QuickPayModal.js";
 import ScoreSimulatorModal from "./components/ScoreSimulatorModal.js";
 import TransactionsSection from "./components/TransactionsSection.js";
 import TransferModal from "./components/TransferModal.js";
+import CommandPalette from "./components/CommandPalette.js";
+import StaffView from "./components/StaffView.js";
+import { useTranslation, type SupportedLanguage } from "./i18n/index.js";
 
 export default function App(): JSX.Element {
   const [data, setData] = useState<ProductsResponse | null>(null);
@@ -75,6 +78,59 @@ export default function App(): JSX.Element {
   const [cardSettings, setCardSettings] = useState<CardSettings | null>(null);
   const [transferModalOpen, setTransferModalOpen] = useState<boolean>(false);
   const [transferInitialDue, setTransferInitialDue] = useState<DueItem | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
+
+  const { lang, setLanguage, t } = useTranslation();
+
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    if (typeof window === "undefined") return "light";
+    try {
+      const saved = localStorage.getItem("prasanna_theme");
+      if (saved === "dark" || saved === "light") return saved;
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("prasanna_theme", next);
+      } catch {}
+      if (next === "dark") {
+        document.documentElement.classList.add("dark");
+        document.documentElement.setAttribute("data-theme", "dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (theme === "dark") {
+      document.documentElement.classList.add("dark");
+      document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+      document.documentElement.setAttribute("data-theme", "light");
+    }
+  }, [theme]);
+
+  // Global Ctrl+K / Cmd+K listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   // Deterministic simulation date: reads ?today=YYYY-MM-DD from URL, or real date
   const currentDate = useMemo(() => {
@@ -422,6 +478,41 @@ export default function App(): JSX.Element {
               <div className="masthead-user">
                 <button
                   type="button"
+                  className="btn-cmd-palette"
+                  onClick={() => setCommandPaletteOpen(true)}
+                  aria-label={t("commandPalette")}
+                  title="Search or Ctrl+K"
+                >
+                  <span aria-hidden="true">🔍</span>
+                  <span>{t("searchOrCtrlK")}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="theme-toggle-btn"
+                  onClick={toggleTheme}
+                  aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                  title={theme === "dark" ? t("lightMode") : t("darkMode")}
+                >
+                  {theme === "dark" ? "☀️" : "🌙"}
+                </button>
+
+                <div className="lang-select-wrap">
+                  <select
+                    className="lang-select"
+                    value={lang}
+                    onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
+                    aria-label="Select language"
+                  >
+                    <option value="en">EN</option>
+                    <option value="ta">தமிழ்</option>
+                    <option value="hi">हिन्दी</option>
+                  </select>
+                  <span className="lang-select-arrow" aria-hidden="true">▾</span>
+                </div>
+
+                <button
+                  type="button"
                   className="cta cta-secondary cta-compact masthead-transfer-btn"
                   onClick={() => {
                     setTransferInitialDue(null);
@@ -513,74 +604,88 @@ export default function App(): JSX.Element {
 
         {data && (
           <>
-            {applications.length > 0 && (
-              <ApplicationTracker
-                applications={applications}
-                onAdvance={handleAdvanceApplication}
-              />
-            )}
-
-            <div className="controls">
-              <CategoryTabs
-                categories={data.categories}
-                counts={counts}
-                active={category}
-                onChange={(cat) => {
-                  setCategory(cat);
-                  setEligibleOnly(false);
+            {selectedUser?.id === "staff-rm" ? (
+              <StaffView
+                customers={users.filter((u) => u.id !== "staff-rm")}
+                loans={data.products.filter((p) => p.category === "loan")}
+                onSelectCustomer={handleUserSelect}
+                onExitStaffView={() => {
+                  const first = users.find((u) => u.id !== "staff-rm");
+                  if (first) handleUserSelect(first);
                 }}
               />
-              <div className="controls-actions">
-                <SearchBox value={query} onChange={setQuery} />
-                <SortSelect value={sort} onChange={setSort} />
-              </div>
-            </div>
+            ) : (
+              <>
+                {applications.length > 0 && (
+                  <ApplicationTracker
+                    applications={applications}
+                    onAdvance={handleAdvanceApplication}
+                  />
+                )}
 
-            {category === "loan" && (
-              <InterestTypeFilter
-                types={data.interestTypes}
-                counts={interestCounts}
-                active={interest}
-                onChange={setInterest}
-                userName={selectedUser?.name}
-                eligibleOnly={eligibleOnly}
-                onToggleEligibleOnly={setEligibleOnly}
-              />
-            )}
+                <div className="controls">
+                  <CategoryTabs
+                    categories={data.categories}
+                    counts={counts}
+                    active={category}
+                    onChange={(cat) => {
+                      setCategory(cat);
+                      setEligibleOnly(false);
+                    }}
+                  />
+                  <div className="controls-actions">
+                    <SearchBox value={query} onChange={setQuery} />
+                    <SortSelect value={sort} onChange={setSort} />
+                  </div>
+                </div>
 
-            {category === "all" && (
-              <RecommendedRow
-                recommendations={recommendations}
-                products={enrichedProducts}
-                userName={selectedUser?.name}
-                onSelectProduct={setSelected}
-                categoryLabels={categoryLabels}
-              />
-            )}
+                {category === "loan" && (
+                  <InterestTypeFilter
+                    types={data.interestTypes}
+                    counts={interestCounts}
+                    active={interest}
+                    onChange={setInterest}
+                    userName={selectedUser?.name}
+                    eligibleOnly={eligibleOnly}
+                    onToggleEligibleOnly={setEligibleOnly}
+                  />
+                )}
 
-            <p className="result-count" aria-live="polite">
-              {sortedVisible.length} {sortedVisible.length === 1 ? "product" : "products"}
-            </p>
-            <ProductGrid
-              products={sortedVisible}
-              categoryLabels={categoryLabels}
-              interestTypes={interestTypes}
-              onAction={handleCardAction}
-              onReset={reset}
-              eligibilityMap={eligibilityMap}
-              isLoanTab={category === "loan"}
-              comparedIds={comparedIds}
-              onToggleCompare={handleToggleCompare}
-              sortMode={sort}
-              frozenCardIds={cardSettings?.isFrozen ? ["cc-001"] : []}
-            />
+                {category === "all" && (
+                  <RecommendedRow
+                    recommendations={recommendations}
+                    products={enrichedProducts}
+                    userName={selectedUser?.name}
+                    onSelectProduct={setSelected}
+                    categoryLabels={categoryLabels}
+                  />
+                )}
 
-            {selectedUser && transactions.length > 0 && (
-              <TransactionsSection
-                transactions={transactions}
-                user={selectedUser}
-                onOpenScoreSim={() => setIsScoreSimOpen(true)}
-              />
+                <p className="result-count" aria-live="polite">
+                  {sortedVisible.length} {sortedVisible.length === 1 ? "product" : "products"}
+                </p>
+                <ProductGrid
+                  products={sortedVisible}
+                  categoryLabels={categoryLabels}
+                  interestTypes={interestTypes}
+                  onAction={handleCardAction}
+                  onReset={reset}
+                  eligibilityMap={eligibilityMap}
+                  isLoanTab={category === "loan"}
+                  comparedIds={comparedIds}
+                  onToggleCompare={handleToggleCompare}
+                  sortMode={sort}
+                  frozenCardIds={cardSettings?.isFrozen ? ["cc-001"] : []}
+                />
+
+                {selectedUser && transactions.length > 0 && (
+                  <TransactionsSection
+                    transactions={transactions}
+                    user={selectedUser}
+                    onOpenScoreSim={() => setIsScoreSimOpen(true)}
+                  />
+                )}
+              </>
             )}
           </>
         )}
@@ -665,6 +770,32 @@ export default function App(): JSX.Element {
           onTransferSuccess={handleTransferSuccess}
         />
       )}
+
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        users={users}
+        products={data?.products || []}
+        onSelectUser={handleUserSelect}
+        onSelectProduct={(p) => setSelected(p)}
+        onSelectCategory={(cat) => {
+          setCategory(cat);
+          setEligibleOnly(false);
+        }}
+        onOpenTransfer={() => {
+          setTransferInitialDue(null);
+          setTransferModalOpen(true);
+        }}
+        onOpenApplications={() => {}}
+        onOpenScoreSim={() => setIsScoreSimOpen(true)}
+        onToggleTheme={toggleTheme}
+        onSelectLanguage={(l) => setLanguage(l)}
+        onResetData={() => {
+          fetch("/api/reset", { method: "POST" })
+            .then(() => loadData())
+            .catch(() => {});
+        }}
+      />
     </>
   );
 }
