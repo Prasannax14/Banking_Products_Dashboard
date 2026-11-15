@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type JSX } from "react";
+import { useEffect, useMemo, useState, lazy, Suspense, type JSX } from "react";
 import { fetchProducts } from "./api/productsApi.js";
 import { fetchUsers, fetchSession, loginUser } from "./api/usersApi.js";
 import { fetchApplications, advanceLoanApplication } from "./api/applicationsApi.js";
@@ -33,10 +33,8 @@ import SearchBox from "./components/SearchBox.js";
 import SortSelect from "./components/SortSelect.js";
 import InterestTypeFilter from "./components/InterestTypeFilter.js";
 import ProductGrid from "./components/ProductGrid.js";
-import ProductDetails from "./components/ProductDetails.js";
 import RecommendedRow from "./components/RecommendedRow.js";
 import CompareTray from "./components/CompareTray.js";
-import CompareModal from "./components/CompareModal.js";
 import CopyLinkButton from "./components/CopyLinkButton.js";
 import UserInfoBar from "./components/UserInfoBar.js";
 import UserInfoSwitch from "./components/UserInfoSwitch.js";
@@ -44,19 +42,23 @@ import SkeletonCard from "./components/SkeletonCard.js";
 import SkeletonInfoBar from "./components/SkeletonInfoBar.js";
 import Logo from "./components/Logo.js";
 import UserSwitcher from "./components/UserSwitcher.js";
-import LoanApplicationModal from "./components/LoanApplicationModal.js";
 import ApplicationTracker from "./components/ApplicationTracker.js";
 import MastheadAlertBell from "./components/MastheadAlertBell.js";
-import QuickPayModal from "./components/QuickPayModal.js";
-import ScoreSimulatorModal from "./components/ScoreSimulatorModal.js";
 import TransactionsSection from "./components/TransactionsSection.js";
-import TransferModal from "./components/TransferModal.js";
 import CommandPalette from "./components/CommandPalette.js";
-import StaffView from "./components/StaffView.js";
-import AssistantChat from "./components/AssistantChat.js";
 import SessionTimeoutDialog from "./components/SessionTimeoutDialog.js";
 import { useSessionTimeout } from "./utils/useSessionTimeout.js";
 import { useTranslation, type SupportedLanguage } from "./i18n/index.js";
+
+// Lazily load dialogs and secondary heavy components for optimal bundle footprint (< 120 kB gzipped)
+const ProductDetails = lazy(() => import("./components/ProductDetails.js"));
+const CompareModal = lazy(() => import("./components/CompareModal.js"));
+const LoanApplicationModal = lazy(() => import("./components/LoanApplicationModal.js"));
+const QuickPayModal = lazy(() => import("./components/QuickPayModal.js"));
+const ScoreSimulatorModal = lazy(() => import("./components/ScoreSimulatorModal.js"));
+const TransferModal = lazy(() => import("./components/TransferModal.js"));
+const StaffView = lazy(() => import("./components/StaffView.js"));
+const AssistantChat = lazy(() => import("./components/AssistantChat.js"));
 
 export default function App(): JSX.Element {
   const [data, setData] = useState<ProductsResponse | null>(null);
@@ -622,15 +624,17 @@ export default function App(): JSX.Element {
         {data && (
           <>
             {selectedUser?.id === "staff-rm" ? (
-              <StaffView
-                customers={users.filter((u) => u.id !== "staff-rm")}
-                loans={data.products.filter((p) => p.category === "loan")}
-                onSelectCustomer={handleUserSelect}
-                onExitStaffView={() => {
-                  const first = users.find((u) => u.id !== "staff-rm");
-                  if (first) handleUserSelect(first);
-                }}
-              />
+              <Suspense fallback={null}>
+                <StaffView
+                  customers={users.filter((u) => u.id !== "staff-rm")}
+                  loans={data.products.filter((p) => p.category === "loan")}
+                  onSelectCustomer={handleUserSelect}
+                  onExitStaffView={() => {
+                    const first = users.find((u) => u.id !== "staff-rm");
+                    if (first) handleUserSelect(first);
+                  }}
+                />
+              </Suspense>
             ) : (
               <>
                 {applications.length > 0 && (
@@ -708,46 +712,52 @@ export default function App(): JSX.Element {
         )}
       </main>
 
-      <ProductDetails
-        product={selected}
-        categoryLabel={selected ? categoryLabels[selected.category] : undefined}
-        interestType={selected?.interestType ? interestTypes[selected.interestType] : undefined}
-        onClose={() => setSelected(null)}
-        onApply={(prod) => {
-          setSelected(null);
-          setApplyingProduct(prod);
-        }}
-        eligibility={selectedEligibility}
-        userName={selectedUser?.name}
-        cardSettings={selected?.id === "cc-001" ? cardSettings : null}
-        onUpdateCardSettings={handleUpdateCardSettings}
-        creditLimit={selectedUser?.accounts?.creditLimit}
-      />
+      <Suspense fallback={null}>
+        <ProductDetails
+          product={selected}
+          categoryLabel={selected ? categoryLabels[selected.category] : undefined}
+          interestType={selected?.interestType ? interestTypes[selected.interestType] : undefined}
+          onClose={() => setSelected(null)}
+          onApply={(prod) => {
+            setSelected(null);
+            setApplyingProduct(prod);
+          }}
+          eligibility={selectedEligibility}
+          userName={selectedUser?.name}
+          cardSettings={selected?.id === "cc-001" ? cardSettings : null}
+          onUpdateCardSettings={handleUpdateCardSettings}
+          creditLimit={selectedUser?.accounts?.creditLimit}
+        />
+      </Suspense>
 
       {applyingProduct && selectedUser && (
-        <LoanApplicationModal
-          product={applyingProduct}
-          user={selectedUser}
-          eligibility={eligibilityMap[applyingProduct.id]!}
-          isOpen={Boolean(applyingProduct)}
-          onClose={() => setApplyingProduct(null)}
-          onSuccess={(newApp) => {
-            setApplications((prev) => [newApp, ...prev.filter((a) => a.id !== newApp.id)]);
-            setApplyingProduct(null);
-          }}
-        />
+        <Suspense fallback={null}>
+          <LoanApplicationModal
+            product={applyingProduct}
+            user={selectedUser}
+            eligibility={eligibilityMap[applyingProduct.id]!}
+            isOpen={Boolean(applyingProduct)}
+            onClose={() => setApplyingProduct(null)}
+            onSuccess={(newApp) => {
+              setApplications((prev) => [newApp, ...prev.filter((a) => a.id !== newApp.id)]);
+              setApplyingProduct(null);
+            }}
+          />
+        </Suspense>
       )}
 
       {selectedDue && selectedUser && (
-        <QuickPayModal
-          due={selectedDue}
-          user={selectedUser}
-          isOpen={Boolean(selectedDue)}
-          onClose={() => setSelectedDue(null)}
-          onPaymentSuccess={(_due, _amount) => {
-            // Instant payment simulated feedback
-          }}
-        />
+        <Suspense fallback={null}>
+          <QuickPayModal
+            due={selectedDue}
+            user={selectedUser}
+            isOpen={Boolean(selectedDue)}
+            onClose={() => setSelectedDue(null)}
+            onPaymentSuccess={(_due, _amount) => {
+              // Instant payment simulated feedback
+            }}
+          />
+        </Suspense>
       )}
 
       <CompareTray
@@ -756,36 +766,42 @@ export default function App(): JSX.Element {
         onClear={() => setComparedIds([])}
       />
 
-      <CompareModal
-        isOpen={compareModalOpen}
-        products={comparedProducts}
-        categoryLabels={categoryLabels}
-        interestTypes={interestTypes}
-        onClose={() => setCompareModalOpen(false)}
-        onRemove={(id) => setComparedIds((prev) => prev.filter((x) => x !== id))}
-      />
+      <Suspense fallback={null}>
+        <CompareModal
+          isOpen={compareModalOpen}
+          products={comparedProducts}
+          categoryLabels={categoryLabels}
+          interestTypes={interestTypes}
+          onClose={() => setCompareModalOpen(false)}
+          onRemove={(id) => setComparedIds((prev) => prev.filter((x) => x !== id))}
+        />
+      </Suspense>
 
       {isScoreSimOpen && selectedUser && (
-        <ScoreSimulatorModal
-          user={selectedUser}
-          products={enrichedProducts}
-          isOpen={isScoreSimOpen}
-          onClose={() => setIsScoreSimOpen(false)}
-          onSelectProduct={(p) => setSelected(p)}
-        />
+        <Suspense fallback={null}>
+          <ScoreSimulatorModal
+            user={selectedUser}
+            products={enrichedProducts}
+            isOpen={isScoreSimOpen}
+            onClose={() => setIsScoreSimOpen(false)}
+            onSelectProduct={(p) => setSelected(p)}
+          />
+        </Suspense>
       )}
 
       {transferModalOpen && selectedUser && (
-        <TransferModal
-          user={selectedUser}
-          isOpen={transferModalOpen}
-          initialDue={transferInitialDue}
-          onClose={() => {
-            setTransferModalOpen(false);
-            setTransferInitialDue(null);
-          }}
-          onTransferSuccess={handleTransferSuccess}
-        />
+        <Suspense fallback={null}>
+          <TransferModal
+            user={selectedUser}
+            isOpen={transferModalOpen}
+            initialDue={transferInitialDue}
+            onClose={() => {
+              setTransferModalOpen(false);
+              setTransferInitialDue(null);
+            }}
+            onTransferSuccess={handleTransferSuccess}
+          />
+        </Suspense>
       )}
 
       <CommandPalette
@@ -814,7 +830,11 @@ export default function App(): JSX.Element {
         }}
       />
 
-      {selectedUser && <AssistantChat user={selectedUser} />}
+      {selectedUser && (
+        <Suspense fallback={null}>
+          <AssistantChat user={selectedUser} />
+        </Suspense>
+      )}
 
       <SessionTimeoutDialog
         isOpen={isSessionWarningOpen}

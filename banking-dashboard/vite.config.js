@@ -104,6 +104,15 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          sentry: ["@sentry/react"],
+        },
+      },
+    },
+  },
   test: {
     environment: "jsdom",
     globals: true,
