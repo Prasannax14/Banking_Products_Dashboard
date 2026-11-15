@@ -3,6 +3,7 @@ import { formatINR } from "../utils/format.js";
 import type { User, Product, DueItem } from "../domain/types.js";
 import { calculateNetWorth } from "../utils/scoreSim.js";
 import NetWorthCard from "./NetWorthCard.js";
+import { IconWallet, IconHome, IconCreditCard, IconClock } from "./icons.js";
 
 export interface UserInfoBarProps {
   user: User | null;
@@ -39,11 +40,6 @@ export default function UserInfoBar({
     usageLabel = "Moderate usage";
   }
 
-  // Ring geometry: radius 36, circumference ~226.19
-  const radius = 36;
-  const circumference = 2 * Math.PI * radius;
-  const strokeOffset = circumference - (Math.min(100, creditPct) / 100) * circumference;
-
   // 2. Bank Balance Calculations
   const savings = user.accounts?.availableBalance || 0;
   const deposits = user.accounts?.fixedDeposits || 0;
@@ -79,7 +75,6 @@ export default function UserInfoBar({
   }
 
   // 3. Loans Calculations
-  // Find all active loans held by this user
   const activeLoans = products.filter(
     (p) => p.category === "loan" && user.holdings?.[p.id] === "Active"
   );
@@ -88,7 +83,6 @@ export default function UserInfoBar({
     return sum + (typeof p.outstandingAmount === "number" ? p.outstandingAmount : 0);
   }, 0);
 
-  // Original principal if data exists
   let totalOriginalPrincipal = 0;
   let hasOriginalData = false;
   activeLoans.forEach((p) => {
@@ -103,6 +97,8 @@ export default function UserInfoBar({
       ? Math.min(100, (totalLoanOutstanding / totalOriginalPrincipal) * 100)
       : null;
 
+  const totalDuesAmount = dues.reduce((sum, d) => sum + d.amount, 0);
+
   return (
     <section
       id="user-info-bar"
@@ -110,240 +106,189 @@ export default function UserInfoBar({
       aria-label={`Account overview for ${user.name}`}
     >
       <div className="wrap info-bar-inner">
-        {/* Credit Tile */}
-        <div className="info-tile credit-tile">
-          <div className="info-tile-head">
-            <span className="info-tile-title">Credit utilisation</span>
-            <span
-              className={"usage-tag " + usageLabel.toLowerCase().replace(" ", "-")}
-              style={{ color: creditColor }}
-            >
-              {usageLabel}
-            </span>
-          </div>
-
-          <div className="credit-tile-body">
-            {/* Hand-built SVG ring */}
-            <div className="credit-ring-wrap" aria-hidden="true">
-              <svg width="86" height="86" viewBox="0 0 86 86" className="credit-svg-ring">
-                {/* Background track */}
-                <circle
-                  cx="43"
-                  cy="43"
-                  r={radius}
-                  fill="none"
-                  stroke="var(--line)"
-                  strokeWidth="8"
-                />
-                {/* Filled arc */}
-                <circle
-                  cx="43"
-                  cy="43"
-                  r={radius}
-                  fill="none"
-                  stroke={creditColor}
-                  strokeWidth="8"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeOffset}
-                  strokeLinecap="round"
-                  transform="rotate(-90 43 43)"
-                />
-                {/* Centered % */}
-                <text
-                  x="43"
-                  y="47"
-                  textAnchor="middle"
-                  className="credit-ring-text"
-                >
-                  {creditLimit > 0 ? `${creditPct}%` : "0%"}
-                </text>
-              </svg>
+        {/* Row of 4 Equal Height Modern Cards */}
+        <div className="info-tiles-grid">
+          {/* Tile 1: Total Balances */}
+          <div className="info-stat-card border-top-emerald">
+            <div className="stat-card-head">
+              <div className="stat-icon-circle icon-circle-emerald">
+                <IconWallet size={18} />
+              </div>
+              <span className="stat-caption-label">Total balances</span>
             </div>
 
-            <div className="credit-tile-meta">
-              <span className="credit-used-val">
-                {creditLimit > 0 ? formatINR(creditUsed) : "₹0"}
-              </span>
-              <span className="credit-limit-val">
-                {creditLimit > 0 ? `of ${formatINR(creditLimit)} limit` : "No active card"}
-              </span>
+            <div className="stat-card-body">
+              <div className="stat-big-number info-tile-value">
+                {formatINR(totalBalance)}
+              </div>
+              <div className="stat-helper-line">
+                {segments.length > 0 ? (
+                  <span>
+                    Savings: {formatINR(savings)} • Deposits: {formatINR(deposits)}
+                  </span>
+                ) : (
+                  <span>No active deposit accounts</span>
+                )}
+              </div>
             </div>
-          </div>
 
-          {/* Accessible text equivalent */}
-          <div className="visually-hidden">
-            Credit card utilisation is {creditPct}%, {usageLabel}.{" "}
-            {creditLimit > 0
-              ? `${formatINR(creditUsed)} used of ${formatINR(creditLimit)} total limit.`
-              : "No active credit card on file."}
-          </div>
-        </div>
-
-        {/* Bank Balance Tile */}
-        <div className="info-tile balance-tile">
-          <div className="info-tile-head">
-            <span className="info-tile-title">Total balances</span>
-            <span className="total-balance-val">{formatINR(totalBalance)}</span>
-          </div>
-
-          {/* Stacked horizontal bar */}
-          <div className="balance-bar-wrap" aria-hidden="true">
-            <svg width="100%" height="12" className="stacked-svg-bar">
-              <rect x="0" y="0" width="100%" height="12" rx="6" fill="var(--line)" />
-              {(() => {
-                let currentX = 0;
-                return segments.map((seg, idx) => {
-                  const x = currentX;
-                  currentX += seg.pct;
-                  return (
-                    <rect
+            {/* Mini Progress Bar */}
+            {totalBalance > 0 && (
+              <div className="stat-mini-bar" aria-hidden="true">
+                <div className="mini-bar-track">
+                  {segments.map((seg) => (
+                    <div
                       key={seg.label}
-                      x={`${x}%`}
-                      y="0"
-                      width={`${seg.pct}%`}
-                      height="12"
-                      fill={seg.color}
-                      rx={idx === 0 && segments.length === 1 ? 6 : 0}
+                      className="mini-bar-fill"
+                      style={{ width: `${seg.pct}%`, backgroundColor: seg.color }}
+                      title={`${seg.label}: ${formatINR(seg.amount)}`}
                     />
-                  );
-                });
-              })()}
-            </svg>
-          </div>
-
-          {/* Legend (only non-zero segments) */}
-          <div className="balance-legend">
-            {segments.length > 0 ? (
-              segments.map((seg) => (
-                <div key={seg.label} className="legend-item">
-                  <span
-                    className="legend-dot"
-                    style={{ background: seg.color }}
-                    aria-hidden="true"
-                  />
-                  <span className="legend-label">{seg.label}:</span>
-                  <strong className="legend-amount">{formatINR(seg.amount)}</strong>
+                  ))}
                 </div>
-              ))
-            ) : (
-              <span className="legend-empty">No active balance accounts</span>
-            )}
-          </div>
-
-          {/* Accessible text equivalent */}
-          <div className="visually-hidden">
-            Total bank balance {formatINR(totalBalance)}, comprising:{" "}
-            {segments.map((s) => `${s.label} ${formatINR(s.amount)}`).join(", ") ||
-              "no deposits or investments"}.
-          </div>
-        </div>
-
-        {/* Loans Tile */}
-        <div className="info-tile loans-tile">
-          <div className="info-tile-head">
-            <span className="info-tile-title">Active loans</span>
-            <span className="loan-active-count">
-              {activeLoans.length} active {activeLoans.length === 1 ? "loan" : "loans"}
-            </span>
-          </div>
-
-          <div className="loan-tile-body">
-            <div className="loan-tile-figures">
-              <div className="loan-fig-item">
-                <span className="loan-fig-label">Outstanding balance</span>
-                <strong className="loan-fig-amount">
-                  {totalLoanOutstanding > 0 ? formatINR(totalLoanOutstanding) : "₹0"}
-                </strong>
               </div>
-              <div className="loan-fig-item">
-                <span className="loan-fig-label">Total monthly EMI</span>
-                <span className="loan-fig-sub">
-                  {user.existingEmi > 0 ? `${formatINR(user.existingEmi)}/mo` : "None"}
-                </span>
+            )}
+
+            {/* Screen Reader Alternative */}
+            <div className="visually-hidden">
+              Total balances: {formatINR(totalBalance)}. Comprising savings {formatINR(savings)}, deposits {formatINR(deposits)}, investments {formatINR(investments)}.
+            </div>
+          </div>
+
+          {/* Tile 2: Active Loans */}
+          <div className="info-stat-card border-top-teal">
+            <div className="stat-card-head">
+              <div className="stat-icon-circle icon-circle-teal">
+                <IconHome size={18} />
+              </div>
+              <span className="stat-caption-label">Active loans</span>
+              <span className="stat-badge-subtle">
+                {activeLoans.length} {activeLoans.length === 1 ? "loan" : "loans"}
+              </span>
+            </div>
+
+            <div className="stat-card-body">
+              <div className="stat-big-number info-tile-value">
+                {totalLoanOutstanding > 0 ? formatINR(totalLoanOutstanding) : "₹0"}
+              </div>
+              <div className="stat-helper-line">
+                {user.existingEmi > 0 ? (
+                  <span>Monthly EMI obligation: {formatINR(user.existingEmi)}/mo</span>
+                ) : (
+                  <span>No active monthly EMI commitments</span>
+                )}
               </div>
             </div>
 
-            {/* Thin bar of outstanding vs original principal if data exists */}
+            {/* Principal payoff track if original data exists */}
             {hasOriginalData && principalRemainingPct !== null && (
-              <div className="loan-principal-progress">
-                <div className="loan-progress-wrap" aria-hidden="true">
-                  <svg width="100%" height="6" className="loan-progress-svg">
-                    <rect x="0" y="0" width="100%" height="6" rx="3" fill="var(--line)" />
-                    <rect
-                      x="0"
-                      y="0"
-                      width={`${principalRemainingPct}%`}
-                      height="6"
-                      rx="3"
-                      fill="var(--teal)"
-                    />
-                  </svg>
+              <div className="stat-mini-bar" aria-hidden="true">
+                <div className="mini-bar-track">
+                  <div
+                    className="mini-bar-fill"
+                    style={{ width: `${principalRemainingPct}%`, backgroundColor: "var(--teal)" }}
+                  />
                 </div>
-                <span className="loan-principal-caption">
-                  {formatINR(totalLoanOutstanding)} remaining of{" "}
-                  {formatINR(totalOriginalPrincipal)} original principal
-                </span>
+              </div>
+            )}
+
+            <div className="visually-hidden">
+              {activeLoans.length > 0
+                ? `${activeLoans.length} active loans with total outstanding balance of ${formatINR(totalLoanOutstanding)} and monthly EMI of ${formatINR(user.existingEmi)}.`
+                : "No active loans."}
+            </div>
+          </div>
+
+          {/* Tile 3: Credit Utilisation */}
+          <div className="info-stat-card border-top-accent" style={{ borderTopColor: creditColor }}>
+            <div className="stat-card-head">
+              <div className="stat-icon-circle" style={{ backgroundColor: `color-mix(in srgb, ${creditColor} 12%, transparent)` }}>
+                <IconCreditCard size={18} style={{ color: creditColor }} />
+              </div>
+              <span className="stat-caption-label">Credit utilisation</span>
+              <span className="stat-badge-subtle" style={{ color: creditColor }}>
+                {usageLabel}
+              </span>
+            </div>
+
+            <div className="stat-card-body">
+              <div className="stat-big-number info-tile-value" style={{ color: creditColor }}>
+                {creditLimit > 0 ? `${creditPct}%` : "0%"}
+              </div>
+              <div className="stat-helper-line">
+                {creditLimit > 0 ? (
+                  <span>
+                    {formatINR(creditUsed)} used of {formatINR(creditLimit)} limit
+                  </span>
+                ) : (
+                  <span>No active credit card limit</span>
+                )}
+              </div>
+            </div>
+
+            {creditLimit > 0 && (
+              <div className="stat-mini-bar" aria-hidden="true">
+                <div className="mini-bar-track">
+                  <div
+                    className="mini-bar-fill"
+                    style={{ width: `${Math.min(100, creditPct)}%`, backgroundColor: creditColor }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="visually-hidden">
+              Credit card utilisation is {creditPct}%, {usageLabel}. {creditLimit > 0 ? `${formatINR(creditUsed)} used of ${formatINR(creditLimit)}.` : "No card."}
+            </div>
+          </div>
+
+          {/* Tile 4: Upcoming Dues */}
+          <div className="info-stat-card border-top-crimson">
+            <div className="stat-card-head">
+              <div className="stat-icon-circle icon-circle-crimson">
+                <IconClock size={18} />
+              </div>
+              <span className="stat-caption-label">Upcoming dues</span>
+              <span className="stat-badge-subtle">
+                {dues.length} {dues.length === 1 ? "due" : "dues"}
+              </span>
+            </div>
+
+            <div className="stat-card-body">
+              <div className="stat-big-number info-tile-value">
+                {dues.length > 0 ? formatINR(totalDuesAmount) : "₹0"}
+              </div>
+              <div className="stat-helper-line">
+                {dues.length > 0 ? (
+                  <span>
+                    Earliest: {dues[0]?.productName} ({dues[0]?.formattedDueDate})
+                  </span>
+                ) : (
+                  <span>All accounts are in good standing</span>
+                )}
+              </div>
+            </div>
+
+            {dues.length > 0 && onPayNow && (
+              <div className="stat-card-action">
+                <button
+                  type="button"
+                  className="cta-text-sm"
+                  onClick={() => onPayNow(dues[0]!)}
+                >
+                  Pay earliest ({formatINR(dues[0]!.amount)}) →
+                </button>
               </div>
             )}
           </div>
-
-          {/* Accessible text equivalent */}
-          <div className="visually-hidden">
-            {activeLoans.length > 0
-              ? `${activeLoans.length} active loans with total outstanding balance of ${formatINR(totalLoanOutstanding)} and monthly EMI of ${formatINR(user.existingEmi)}.`
-              : "No active loans."}
-          </div>
         </div>
 
-        {/* Upcoming Dues Tile */}
-        <div className="info-tile dues-tile">
-          <div className="info-tile-head">
-            <span className="info-tile-title">Upcoming Dues</span>
-            <span className="loan-active-count">
-              {dues.length} {dues.length === 1 ? "due" : "dues"}
-            </span>
-          </div>
-
-          <div className="dues-tile-body">
-            {dues.length === 0 ? (
-              <p className="no-dues-hint">All accounts are current. No pending dues.</p>
-            ) : (
-              <ul className="info-dues-list" role="list">
-                {dues.slice(0, 3).map((due) => (
-                  <li key={due.id} className="info-due-row">
-                    <div className="due-left-meta">
-                      <span className={`status-pill pill-${due.severity}`}>
-                        {due.severity}
-                      </span>
-                      <strong className="due-item-name">{due.productName}</strong>
-                      <span className="due-date-sub">{due.formattedDueDate}</span>
-                    </div>
-                    <div className="due-right-action">
-                      <span className="due-amount-display">{formatINR(due.amount)}</span>
-                      {onPayNow && (
-                        <button
-                          type="button"
-                          className="cta cta-secondary pay-now-sm-btn"
-                          onClick={() => onPayNow(due)}
-                        >
-                          Pay now
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+        {/* Net Worth Telemetry Card */}
+        <div className="info-bar-net-worth-row">
+          <NetWorthCard
+            summary={netWorthSummary}
+            onOpenScoreSim={onOpenScoreSim}
+          />
         </div>
-      </div>
-
-      {/* Net Worth Telemetry Card */}
-      <div className="info-bar-net-worth-row">
-        <NetWorthCard
-          summary={netWorthSummary}
-          onOpenScoreSim={onOpenScoreSim}
-        />
       </div>
     </section>
   );

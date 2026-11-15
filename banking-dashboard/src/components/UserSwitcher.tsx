@@ -3,6 +3,7 @@
 // Hover on non-touch also opens it. Esc closes it.
 import { useEffect, useRef, useState, type JSX } from "react";
 import UserProfileCard from "./UserProfileCard.js";
+import { IconChevronDown } from "./icons.js";
 import type { User } from "../domain/types.js";
 
 function initials(name: string): string {
@@ -102,16 +103,10 @@ export default function UserSwitcher({ users, selectedUser, onSelect }: UserSwit
           {initials(selectedUser.name)}
         </span>
         <span className="user-chip-name">{selectedUser.name}</span>
-        <svg
+        <IconChevronDown
           className={"user-chip-chevron" + (open ? " open" : "")}
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+          size={14}
+        />
       </button>
 
       {/* Switcher native select */}

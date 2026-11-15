@@ -49,6 +49,7 @@ import CommandPalette from "./components/CommandPalette.js";
 import SessionTimeoutDialog from "./components/SessionTimeoutDialog.js";
 import { useSessionTimeout } from "./utils/useSessionTimeout.js";
 import { useTranslation, type SupportedLanguage } from "./i18n/index.js";
+import { IconSearch, IconSun, IconMoon } from "./components/icons.js";
 
 // Lazily load dialogs and secondary heavy components for optimal bundle footprint (< 120 kB gzipped)
 const ProductDetails = lazy(() => import("./components/ProductDetails.js"));
@@ -502,7 +503,7 @@ export default function App(): JSX.Element {
                   aria-label={t("commandPalette")}
                   title="Search or Ctrl+K"
                 >
-                  <span aria-hidden="true">🔍</span>
+                  <IconSearch size={16} />
                   <span>{t("searchOrCtrlK")}</span>
                 </button>
 
@@ -513,7 +514,7 @@ export default function App(): JSX.Element {
                   aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
                   title={theme === "dark" ? t("lightMode") : t("darkMode")}
                 >
-                  {theme === "dark" ? "☀️" : "🌙"}
+                  {theme === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
                 </button>
 
                 <div className="lang-select-wrap">
@@ -546,7 +547,6 @@ export default function App(): JSX.Element {
                   onPayNow={handlePayNow}
                   currentDateStr={currentDate}
                 />
-                <UserInfoSwitch checked={infoOpen} onChange={setInfoOpen} />
                 <CopyLinkButton />
                 <UserSwitcher
                   users={users}
@@ -556,12 +556,23 @@ export default function App(): JSX.Element {
               </div>
             )}
           </div>
-          <div className="masthead-headings">
-            <h1>Banking products</h1>
-            <p>Your accounts, cards, loans and investments in one place.</p>
-          </div>
         </div>
       </header>
+
+      {/* Calm white/pearl heading area moved out of the navy masthead block */}
+      <section className="dashboard-hero-heading wrap">
+        <div className="hero-heading-inner">
+          <div className="hero-title-group">
+            <h1 className="hero-title">Banking products</h1>
+            <p className="hero-subtitle">Your accounts, cards, loans and investments in one place.</p>
+          </div>
+          {selectedUser && (
+            <div className="hero-overview-toggle-wrap">
+              <UserInfoSwitch checked={infoOpen} onChange={setInfoOpen} />
+            </div>
+          )}
+        </div>
+      </section>
 
       {infoOpen && selectedUser && (
         <UserInfoBar

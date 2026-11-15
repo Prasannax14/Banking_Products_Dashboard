@@ -21,6 +21,9 @@ export default function UserInfoSwitch({ checked, onChange }: UserInfoSwitchProp
         <span className="switch-thumb" />
       </span>
       <span className="switch-label">Overview</span>
+      <span className="switch-state-badge" aria-hidden="true">
+        {checked ? "ON" : "OFF"}
+      </span>
     </button>
   );
 }
