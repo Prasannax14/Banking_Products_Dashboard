@@ -226,6 +226,35 @@ export interface ScoreSimulationResult {
   notes: string[];
 }
 
+export interface Beneficiary {
+  id: string;
+  userId: string;
+  name: string;
+  accountNumber: string;
+  ifsc: string;
+  bankName: string;
+}
+
+export interface FundTransfer {
+  id: string;
+  idempotencyKey: string;
+  userId: string;
+  beneficiaryName: string;
+  accountNumber: string;
+  ifsc: string;
+  amount: number;
+  remark?: string;
+  referenceNumber: string;
+  createdAt: string;
+}
+
+export interface CardSettings {
+  userId: string;
+  isFrozen: boolean;
+  internationalAllowed: boolean;
+  transactionLimit: number;
+}
+
 /* =========================================================================
    Runtime Type Guards (Unknown narrowing, zero `any`)
    ========================================================================= */

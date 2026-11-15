@@ -2,7 +2,13 @@ import { useEffect, useRef, useState, type JSX } from "react";
 import { formatINR } from "../utils/format.js";
 import LoanCalculator from "./LoanCalculator.js";
 import AmortizationSchedule from "./AmortizationSchedule.js";
-import type { Product, InterestType, EligibilityResult } from "../domain/types.js";
+import CardControls from "./CardControls.js";
+import type {
+  Product,
+  InterestType,
+  EligibilityResult,
+  CardSettings,
+} from "../domain/types.js";
 
 export interface ProductDetailsProps {
   product: Product | null;
@@ -12,6 +18,9 @@ export interface ProductDetailsProps {
   onApply?: (product: Product) => void;
   eligibility?: EligibilityResult | null;
   userName?: string;
+  cardSettings?: CardSettings | null;
+  onUpdateCardSettings?: (updates: Partial<CardSettings>) => void;
+  creditLimit?: number;
 }
 
 // Modal using the native <dialog>: focus trap and Esc to close come built in.
@@ -23,9 +32,14 @@ export default function ProductDetails({
   onApply,
   eligibility,
   userName,
+  cardSettings,
+  onUpdateCardSettings,
+  creditLimit = 100000,
 }: ProductDetailsProps): JSX.Element | null {
   const ref = useRef<HTMLDialogElement | null>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "calculator" | "schedule">("overview");
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "calculator" | "schedule" | "controls"
+  >("overview");
 
   useEffect(() => {
     const d = ref.current;
@@ -36,6 +50,8 @@ export default function ProductDetails({
   if (!product) return null;
 
   const isLoan = product.category === "loan";
+  const isCard = product.category === "credit-card" || product.id === "cc-001";
+  const hasCardControls = isCard && Boolean(cardSettings);
 
   function CheckIcon({ pass }: { pass: boolean }) {
     return pass ? (
@@ -93,8 +109,42 @@ export default function ProductDetails({
           </div>
         )}
 
+        {/* Credit Card Sub-tabs for Controls */}
+        {hasCardControls && (
+          <div className="dialog-nav-tabs" role="tablist" aria-label="Card details views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "overview"}
+              className={`dialog-tab ${activeTab === "overview" ? "active" : ""}`}
+              onClick={() => setActiveTab("overview")}
+            >
+              Card Overview
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "controls"}
+              className={`dialog-tab ${activeTab === "controls" ? "active" : ""}`}
+              onClick={() => setActiveTab("controls")}
+            >
+              Security Controls & Limits
+            </button>
+          </div>
+        )}
+
         <div className="dialog-scroll">
-          {(!isLoan || activeTab === "overview") && (
+          {cardSettings?.isFrozen && activeTab === "overview" && (
+            <div className="frozen-notice" role="alert" style={{ marginBottom: 12 }}>
+              <span className="notice-icon" aria-hidden="true">❄️</span>
+              <div>
+                <strong>This card is currently frozen</strong>
+                <p>International usage and swipe transactions are disabled. Pay actions remain available.</p>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "overview" && (
             <>
               <p className="card-category">{categoryLabel} · {product.status}</p>
               <h2 id="dialog-title" className="dialog-title">{product.name}</h2>
@@ -197,6 +247,14 @@ export default function ProductDetails({
             <AmortizationSchedule
               product={product}
               eligibility={eligibility}
+            />
+          )}
+
+          {hasCardControls && activeTab === "controls" && cardSettings && onUpdateCardSettings && (
+            <CardControls
+              settings={cardSettings}
+              creditLimit={creditLimit}
+              onUpdate={onUpdateCardSettings}
             />
           )}
         </div>

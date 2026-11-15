@@ -124,6 +124,24 @@
      - Strict $[-60, +60]$ points delta bounding and prominent credit bureau regulatory disclaimer.
      - Live projected score tier advancement and **real-time newly unlocked loan pre-qualification detection** (re-evaluates underwriting rules on the simulated profile).
 
+9. **Fund Transfer Flow & Card Security Controls (Phase 15):**
+   - **4-Step Transfer Wizard (`TransferModal.tsx`):**
+     1. *Beneficiary Selection & Management:* Choose from saved payees or create a new payee with inline validation for Indian account numbers (9–18 digits) and RBI IFSC format (`^[A-Z]{4}0[A-Z0-9]{6}$`).
+     2. *Amount & Dual Limit Enforcement:* Real-time validation enforcing positive transfer amounts bounded by liquid available balance and rolling 24-hour daily limit (₹1,00,000 max), with a live preview of post-transfer balance.
+     3. *Demo OTP Verification & Brute-Force Lockout:* 6-digit OTP verification (`123456`) with strict 3-attempt limit; triggering 3 failed entries enforces a mandatory 60-second security countdown lock.
+     4. *Settlement Receipt & Print Stylesheet:* Displays settled transaction reference number (`TRF-YYYYMMDD-XXXXXX`), recipient details, and a dedicated `@media print` layout allowing one-click PDF download / printing.
+   - **Atomic Server-Side DB Transaction (`POST /api/transfers`):**
+     - Guaranteed zero double-spending: uses row-level locking (`SELECT ... FOR UPDATE`) in Postgres or atomic balance updates in fallback mode.
+     - Strict `Idempotency-Key` header enforcement guaranteeing idempotent network retries without duplicate debits.
+     - Impossibility of overdrafts (HTTP 422 rejected if amount exceeds available funds).
+     - Automatically appends a corresponding debit transaction (`Transfer`) into the user's ledger and updates available balances.
+   - **One-Click Pre-Filled Dues Settlement:** Clicking "Pay now" on upcoming loan EMIs or credit card dues automatically pre-configures the transfer wizard with system payee details, pre-filled amounts, and settlement remarks.
+   - **Card Controls & Freeze Protection (`CardControls.tsx`):**
+     - User-controlled card freeze toggle (`role="switch"`) instantly blocking point-of-sale swipes and online transactions while maintaining active pay actions.
+     - International usage toggle restricting overseas billing channels.
+     - Dynamic per-transaction spending limit slider (₹1,000 to credit limit) persisted via `/api/cards/settings`.
+     - Real-time visual feedback: frozen cards display a crimson **"Frozen"** badge on the dashboard product card and security notices inside details.
+
 6. **Loan EMI Calculator & Rate Shock Analysis:**
    - Pure reducing-balance mathematical formula: $P \times r \times \frac{(1+r)^n}{(1+r)^n - 1}$.
    - Live interactive sliders for loan principal and tenure with formatted INR outputs (`aria-valuetext`).

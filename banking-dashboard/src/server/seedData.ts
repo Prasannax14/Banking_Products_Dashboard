@@ -54,6 +54,19 @@ export interface StoredBeneficiary {
   bankName: string;
 }
 
+export interface StoredTransfer {
+  id: string;
+  idempotencyKey: string;
+  userId: string;
+  beneficiaryName: string;
+  accountNumber: string;
+  ifsc: string;
+  amount: number;
+  remark?: string;
+  referenceNumber: string;
+  createdAt: string;
+}
+
 export function getSeedUsers(): User[] {
   return JSON.parse(JSON.stringify(usersJson)) as User[];
 }

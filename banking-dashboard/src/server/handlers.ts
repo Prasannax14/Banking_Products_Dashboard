@@ -10,6 +10,12 @@ import { checkLoanEligibility } from "../utils/loanEligibility.js";
 import { calculateEmi } from "../utils/emi.js";
 import type { LoanApplication } from "../domain/types.js";
 import {
+  validateBeneficiary,
+  validateTransferAmount,
+  calculateRemainingDailyLimit,
+  generateReferenceNumber,
+} from "../utils/transferValidation.js";
+import {
   getUserById,
   getAllUsers,
   getProducts,
@@ -20,6 +26,12 @@ import {
   saveApplication,
   advanceApplication,
   getTransactions,
+  getBeneficiaries,
+  saveBeneficiary,
+  getTransfers,
+  executeTransfer,
+  getCardSettings,
+  updateCardSettings,
 } from "./db.js";
 
 export interface RequestLike extends IncomingMessage {
@@ -274,6 +286,221 @@ export async function handleGetTransactions(
     const message = err instanceof Error ? err.message : "Error fetching transactions";
     sendJson(res, 500, { error: message });
   }
+}
+
+/**
+ * GET /api/beneficiaries
+ */
+export async function handleGetBeneficiaries(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+  const list = await getBeneficiaries(auth.userId);
+  sendJson(res, 200, list);
+}
+
+/**
+ * POST /api/beneficiaries
+ */
+export async function handlePostBeneficiaries(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+  const rateLimit = checkRateLimit(auth.userId);
+  if (!rateLimit.allowed) {
+    sendJson(
+      res,
+      429,
+      { error: "Too many write requests. Please try again later." },
+      { "Retry-After": String(rateLimit.retryAfter) }
+    );
+    return;
+  }
+
+  const body = (await readBody(req)) as {
+    name?: string;
+    accountNumber?: string;
+    ifsc?: string;
+    bankName?: string;
+  };
+  const val = validateBeneficiary(
+    body?.name || "",
+    body?.accountNumber || "",
+    body?.ifsc || ""
+  );
+  if (!val.isValid) {
+    sendJson(res, 422, { error: "Invalid beneficiary details", details: val.errors });
+    return;
+  }
+
+  const saved = await saveBeneficiary(auth.userId, {
+    name: body!.name!,
+    accountNumber: body!.accountNumber!,
+    ifsc: body!.ifsc!,
+    bankName: body?.bankName,
+  });
+  sendJson(res, 201, saved);
+}
+
+/**
+ * GET /api/transfers
+ */
+export async function handleGetTransfers(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+  const list = await getTransfers(auth.userId);
+  sendJson(res, 200, list);
+}
+
+/**
+ * POST /api/transfers
+ * Runs in DB transaction, enforces idempotency, validates daily limit, overdraft prevention.
+ */
+export async function handlePostTransfers(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  const rateLimit = checkRateLimit(auth.userId);
+  if (!rateLimit.allowed) {
+    sendJson(
+      res,
+      429,
+      { error: "Too many write requests. Please try again later." },
+      { "Retry-After": String(rateLimit.retryAfter) }
+    );
+    return;
+  }
+
+  const headers = req.headers || {};
+  const rawIdem = headers["idempotency-key"] || (req as RequestLike).headers?.["idempotency-key"];
+  const idempotencyKey = typeof rawIdem === "string" ? rawIdem.trim() : "";
+  if (!idempotencyKey) {
+    sendJson(res, 400, {
+      error: "Bad Request: Idempotency-Key header is required for fund transfers.",
+    });
+    return;
+  }
+
+  const body = (await readBody(req)) as {
+    beneficiaryName?: string;
+    accountNumber?: string;
+    ifsc?: string;
+    amount?: number;
+    remark?: string;
+  };
+
+  if (!body) {
+    sendJson(res, 400, { error: "Bad Request: Missing request payload" });
+    return;
+  }
+
+  const benVal = validateBeneficiary(
+    body.beneficiaryName || "",
+    body.accountNumber || "",
+    body.ifsc || ""
+  );
+  if (!benVal.isValid) {
+    sendJson(res, 422, { error: "Invalid beneficiary details", details: benVal.errors });
+    return;
+  }
+
+  const user = await getUserById(auth.userId);
+  if (!user) {
+    sendJson(res, 404, { error: "User not found" });
+    return;
+  }
+
+  const amount = Number(body.amount);
+  const pastTransfers = await getTransfers(auth.userId);
+  const remainingDailyLimit = calculateRemainingDailyLimit(pastTransfers);
+
+  const availableBalance = user.accounts?.availableBalance ?? 0;
+  const amtVal = validateTransferAmount(amount, availableBalance, remainingDailyLimit);
+  if (!amtVal.isValid) {
+    sendJson(res, 422, { error: amtVal.error });
+    return;
+  }
+
+  const referenceNumber = generateReferenceNumber();
+
+  try {
+    const result = await executeTransfer(auth.userId, {
+      beneficiaryName: body.beneficiaryName!,
+      accountNumber: body.accountNumber!,
+      ifsc: body.ifsc!,
+      amount,
+      remark: body.remark,
+      idempotencyKey,
+      referenceNumber,
+    });
+
+    sendJson(res, 201, result);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Transfer execution failed";
+    sendJson(res, 422, { error: message });
+  }
+}
+
+/**
+ * GET /api/cards/settings
+ */
+export async function handleGetCardSettings(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  const settings = await getCardSettings(auth.userId);
+  sendJson(res, 200, settings);
+}
+
+/**
+ * POST /api/cards/settings
+ */
+export async function handlePostCardSettings(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  const body = (await readBody(req)) as {
+    isFrozen?: boolean;
+    internationalAllowed?: boolean;
+    transactionLimit?: number;
+  };
+
+  const updated = await updateCardSettings(auth.userId, body || {});
+  sendJson(res, 200, updated);
 }
 
 /**
@@ -578,6 +805,45 @@ export async function handleApiRequest(
   if (cleanPath === "/api/transactions") {
     if (method === "GET") {
       await handleGetTransactions(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/beneficiaries") {
+    if (method === "GET") {
+      await handleGetBeneficiaries(req, res);
+      return true;
+    }
+    if (method === "POST") {
+      await handlePostBeneficiaries(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/transfers") {
+    if (method === "GET") {
+      await handleGetTransfers(req, res);
+      return true;
+    }
+    if (method === "POST") {
+      await handlePostTransfers(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/cards/settings") {
+    if (method === "GET") {
+      await handleGetCardSettings(req, res);
+      return true;
+    }
+    if (method === "POST") {
+      await handlePostCardSettings(req, res);
       return true;
     }
     sendJson(res, 405, { error: "Method not allowed" });

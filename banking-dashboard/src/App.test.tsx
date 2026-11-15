@@ -35,11 +35,24 @@ function mockFetchSuccess() {
         json: () => Promise.resolve([]),
       } as Response);
     }
-    if (url.includes("transactions")) {
+    if (url.includes("transactions") || url.includes("transfers") || url.includes("beneficiaries")) {
       return Promise.resolve({
         ok: true,
         status: 200,
         json: () => Promise.resolve([]),
+      } as Response);
+    }
+    if (url.includes("cards/settings")) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            userId: "u-001",
+            isFrozen: false,
+            internationalAllowed: false,
+            transactionLimit: 50000,
+          }),
       } as Response);
     }
     return Promise.reject(new Error("Unknown URL " + url));
@@ -91,11 +104,24 @@ describe("App Component Tests", () => {
           json: () => Promise.resolve([]),
         } as Response);
       }
-      if (url.includes("transactions")) {
+      if (url.includes("transactions") || url.includes("transfers") || url.includes("beneficiaries")) {
         return Promise.resolve({
           ok: true,
           status: 200,
           json: () => Promise.resolve([]),
+        } as Response);
+      }
+      if (url.includes("cards/settings")) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              userId: "u-001",
+              isFrozen: false,
+              internationalAllowed: false,
+              transactionLimit: 50000,
+            }),
         } as Response);
       }
       return Promise.reject(new Error("Unknown URL"));

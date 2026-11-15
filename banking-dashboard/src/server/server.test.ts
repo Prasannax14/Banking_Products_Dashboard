@@ -21,6 +21,12 @@ import {
   handlePostApplications,
   handleAdvanceApplication,
   handleGetTransactions,
+  handleGetBeneficiaries,
+  handlePostBeneficiaries,
+  handleGetTransfers,
+  handlePostTransfers,
+  handleGetCardSettings,
+  handlePostCardSettings,
   handleApiRequest,
 } from "./handlers.js";
 
@@ -541,6 +547,253 @@ describe("Phase 10: Backend and Session Security", () => {
       const txs = res.getJson();
       expect(txs.every((t: any) => t.userId === "u-004")).toBe(true);
       expect(txs.some((t: any) => t.userId === "u-001")).toBe(false);
+    });
+  });
+
+  describe("Beneficiaries API (GET & POST /api/beneficiaries)", () => {
+    it("returns 401 when no session cookie is provided", async () => {
+      const req = createMockReq({ method: "GET", url: "/api/beneficiaries" });
+      const res = createMockRes();
+      await handleGetBeneficiaries(req, res as any);
+      expect(res.statusCode).toBe(401);
+    });
+
+    it("returns seeded beneficiaries for session user", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "GET",
+        url: "/api/beneficiaries",
+        headers: { cookie },
+      });
+      const res = createMockRes();
+      await handleGetBeneficiaries(req, res as any);
+      expect(res.statusCode).toBe(200);
+      const list = res.getJson();
+      expect(list.length).toBeGreaterThanOrEqual(2);
+      expect(list[0].name).toBe("Ramesh Sharma");
+    });
+
+    it("creates a new beneficiary with validation", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "POST",
+        url: "/api/beneficiaries",
+        headers: { cookie },
+        body: {
+          name: "Anita Desai",
+          accountNumber: "55443322110099",
+          ifsc: "SBIN0001234",
+          bankName: "State Bank of India",
+        },
+      });
+      const res = createMockRes();
+      await handlePostBeneficiaries(req, res as any);
+      expect(res.statusCode).toBe(201);
+      expect(res.getJson().name).toBe("Anita Desai");
+    });
+
+    it("rejects invalid beneficiary format with 422", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "POST",
+        url: "/api/beneficiaries",
+        headers: { cookie },
+        body: {
+          name: "A",
+          accountNumber: "123", // too short
+          ifsc: "INVALID",
+        },
+      });
+      const res = createMockRes();
+      await handlePostBeneficiaries(req, res as any);
+      expect(res.statusCode).toBe(422);
+    });
+  });
+
+  describe("Fund Transfers API (POST /api/transfers)", () => {
+    it("returns transfer history via handleGetTransfers", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "GET",
+        url: "/api/transfers",
+        headers: { cookie },
+      });
+      const res = createMockRes();
+      await handleGetTransfers(req, res as any);
+      expect(res.statusCode).toBe(200);
+      expect(Array.isArray(res.getJson())).toBe(true);
+    });
+
+    it("rejects request without session with 401", async () => {
+      const req = createMockReq({ method: "POST", url: "/api/transfers" });
+      const res = createMockRes();
+      await handlePostTransfers(req, res as any);
+      expect(res.statusCode).toBe(401);
+    });
+
+    it("requires Idempotency-Key header", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "POST",
+        url: "/api/transfers",
+        headers: { cookie },
+        body: {
+          beneficiaryName: "Ramesh Sharma",
+          accountNumber: "98765432101234",
+          ifsc: "PRAS0001234",
+          amount: 5000,
+        },
+      });
+      const res = createMockRes();
+      await handlePostTransfers(req, res as any);
+      expect(res.statusCode).toBe(400);
+      expect(res.getJson().error).toMatch(/Idempotency-Key/i);
+    });
+
+    it("rejects overdraft attempt with 422 (overdraft is impossible)", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "POST",
+        url: "/api/transfers",
+        headers: { cookie, "idempotency-key": "overdraft-test-key-1" },
+        body: {
+          beneficiaryName: "Ramesh Sharma",
+          accountNumber: "98765432101234",
+          ifsc: "PRAS0001234",
+          amount: 999999999, // 99 Crore, exceeds available balance
+        },
+      });
+      const res = createMockRes();
+      await handlePostTransfers(req, res as any);
+      expect(res.statusCode).toBe(422);
+      expect(res.getJson().error).toMatch(/insufficient/i);
+    });
+
+    it("executes transfer, debits balance, and writes debit transaction", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const userBefore = (await getUserById("u-001"))!;
+      const startBalance = userBefore.accounts?.availableBalance ?? 0;
+      const transferAmt = 15000;
+
+      const req = createMockReq({
+        method: "POST",
+        url: "/api/transfers",
+        headers: { cookie, "idempotency-key": "valid-transfer-key-123" },
+        body: {
+          beneficiaryName: "Ramesh Sharma",
+          accountNumber: "98765432101234",
+          ifsc: "PRAS0001234",
+          amount: transferAmt,
+          remark: "Office rent contribution",
+        },
+      });
+      const res = createMockRes();
+      await handlePostTransfers(req, res as any);
+      expect(res.statusCode).toBe(201);
+
+      const data = res.getJson();
+      expect(data.updatedBalance).toBe(startBalance - transferAmt);
+      expect(data.transfer.referenceNumber).toMatch(/^TRF-/);
+
+      // Verify balance in db
+      const userAfter = (await getUserById("u-001"))!;
+      expect(userAfter.accounts?.availableBalance).toBe(startBalance - transferAmt);
+    });
+
+    it("enforces idempotency: duplicate submission does not double debit", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const idemKey = "repeat-transfer-key-456";
+      const transferAmt = 5000;
+
+      const userBefore = (await getUserById("u-001"))!;
+      const startBalance = userBefore.accounts?.availableBalance ?? 0;
+
+      // 1st request
+      const req1 = createMockReq({
+        method: "POST",
+        url: "/api/transfers",
+        headers: { cookie, "idempotency-key": idemKey },
+        body: {
+          beneficiaryName: "Ramesh Sharma",
+          accountNumber: "98765432101234",
+          ifsc: "PRAS0001234",
+          amount: transferAmt,
+        },
+      });
+      const res1 = createMockRes();
+      await handlePostTransfers(req1, res1 as any);
+      expect(res1.statusCode).toBe(201);
+
+      // 2nd request with exact same idempotency key
+      const req2 = createMockReq({
+        method: "POST",
+        url: "/api/transfers",
+        headers: { cookie, "idempotency-key": idemKey },
+        body: {
+          beneficiaryName: "Ramesh Sharma",
+          accountNumber: "98765432101234",
+          ifsc: "PRAS0001234",
+          amount: transferAmt,
+        },
+      });
+      const res2 = createMockRes();
+      await handlePostTransfers(req2, res2 as any);
+      expect(res2.statusCode).toBe(201); // Replay returns original transfer
+
+      // Crucial: balance was ONLY debited ONCE!
+      const userAfter = (await getUserById("u-001"))!;
+      expect(userAfter.accounts?.availableBalance).toBe(startBalance - transferAmt);
+    });
+  });
+
+  describe("Card Controls API (/api/cards/settings)", () => {
+    it("fetches default card settings for session user", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "GET",
+        url: "/api/cards/settings",
+        headers: { cookie },
+      });
+      const res = createMockRes();
+      await handleGetCardSettings(req, res as any);
+      expect(res.statusCode).toBe(200);
+
+      const settings = res.getJson();
+      expect(settings.isFrozen).toBe(false);
+      expect(settings.internationalAllowed).toBe(false);
+      expect(settings.transactionLimit).toBe(50000);
+    });
+
+    it("persists card freeze and limits", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "POST",
+        url: "/api/cards/settings",
+        headers: { cookie },
+        body: {
+          isFrozen: true,
+          internationalAllowed: true,
+          transactionLimit: 75000,
+        },
+      });
+      const res = createMockRes();
+      await handlePostCardSettings(req, res as any);
+      expect(res.statusCode).toBe(200);
+
+      const updated = res.getJson();
+      expect(updated.isFrozen).toBe(true);
+      expect(updated.internationalAllowed).toBe(true);
+      expect(updated.transactionLimit).toBe(75000);
+
+      // Verify persistent read back
+      const readReq = createMockReq({
+        method: "GET",
+        url: "/api/cards/settings",
+        headers: { cookie },
+      });
+      const readRes = createMockRes();
+      await handleGetCardSettings(readReq, readRes as any);
+      expect(readRes.getJson().isFrozen).toBe(true);
     });
   });
 });

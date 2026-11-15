@@ -14,6 +14,7 @@ import {
   type StoredTransaction,
   type StoredBeneficiary,
   type StoredCardSettings,
+  type StoredTransfer,
 } from "./seedData.js";
 
 // Check environment for database connection
@@ -44,6 +45,7 @@ interface InMemoryStore {
   accounts: Map<string, Account>;
   transactions: Map<string, StoredTransaction[]>;
   beneficiaries: Map<string, StoredBeneficiary[]>;
+  transfers: Map<string, StoredTransfer[]>;
   cardSettings: Map<string, StoredCardSettings>;
   applications: Map<string, LoanApplication[]>;
   products: ProductsResponse;
@@ -58,6 +60,7 @@ function initInMemoryStore(): InMemoryStore {
   const accounts = new Map<string, Account>();
   const transactions = new Map<string, StoredTransaction[]>();
   const beneficiaries = new Map<string, StoredBeneficiary[]>();
+  const transfers = new Map<string, StoredTransfer[]>();
   const cardSettings = new Map<string, StoredCardSettings>();
   const applications = new Map<string, LoanApplication[]>();
 
@@ -67,6 +70,7 @@ function initInMemoryStore(): InMemoryStore {
     accounts.set(u.id, JSON.parse(JSON.stringify(u.accounts || { availableBalance: 50000 })));
     transactions.set(u.id, generateSeedTransactions(u));
     beneficiaries.set(u.id, getSeedBeneficiaries(u.id));
+    transfers.set(u.id, []);
     cardSettings.set(u.id, {
       userId: u.id,
       isFrozen: false,
@@ -82,6 +86,7 @@ function initInMemoryStore(): InMemoryStore {
     accounts,
     transactions,
     beneficiaries,
+    transfers,
     cardSettings,
     applications,
     products: seedProducts,
@@ -234,6 +239,8 @@ export async function resetUserToSeed(userId: string): Promise<void> {
   store.holdings.set(userId, JSON.parse(JSON.stringify(seedUser.holdings || {})));
   store.accounts.set(userId, JSON.parse(JSON.stringify(seedUser.accounts || { availableBalance: 50000 })));
   store.transactions.set(userId, generateSeedTransactions(seedUser));
+  store.beneficiaries.set(userId, getSeedBeneficiaries(userId));
+  store.transfers.set(userId, []);
   store.applications.set(userId, []);
   store.cardSettings.set(userId, {
     userId,
@@ -329,6 +336,259 @@ export async function updateCardSettings(
   };
   store.cardSettings.set(userId, updated);
   return updated;
+}
+
+/* =========================================================================
+   Beneficiaries & Fund Transfers
+   ========================================================================= */
+
+export async function getBeneficiaries(userId: string): Promise<StoredBeneficiary[]> {
+  if (pool) {
+    try {
+      const res = await pool.query(
+        `SELECT id, user_id as "userId", name, account_number as "accountNumber", ifsc, bank_name as "bankName"
+         FROM beneficiaries WHERE user_id = $1 ORDER BY created_at DESC`,
+        [userId]
+      );
+      if (res.rows.length > 0) return res.rows as StoredBeneficiary[];
+    } catch (_err) {
+      // Fallback
+    }
+  }
+
+  const list = store.beneficiaries.get(userId) || [];
+  return JSON.parse(JSON.stringify(list));
+}
+
+export async function saveBeneficiary(
+  userId: string,
+  ben: { name: string; accountNumber: string; ifsc: string; bankName?: string }
+): Promise<StoredBeneficiary> {
+  const newBen: StoredBeneficiary = {
+    id: `ben-${userId}-${Date.now().toString().slice(-4)}`,
+    userId,
+    name: ben.name.trim(),
+    accountNumber: ben.accountNumber.trim(),
+    ifsc: ben.ifsc.trim().toUpperCase(),
+    bankName: ben.bankName?.trim() || "Other Bank",
+  };
+
+  if (pool) {
+    try {
+      await pool.query(
+        `INSERT INTO beneficiaries (id, user_id, name, account_number, ifsc, bank_name)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [newBen.id, newBen.userId, newBen.name, newBen.accountNumber, newBen.ifsc, newBen.bankName]
+      );
+      return newBen;
+    } catch (_err) {
+      // Fallback
+    }
+  }
+
+  const list = store.beneficiaries.get(userId) || [];
+  list.unshift(newBen);
+  store.beneficiaries.set(userId, list);
+  return newBen;
+}
+
+export async function getTransfers(userId: string): Promise<StoredTransfer[]> {
+  if (pool) {
+    try {
+      const res = await pool.query(
+        `SELECT id, idempotency_key as "idempotencyKey", user_id as "userId",
+                beneficiary_name as "beneficiaryName", account_number as "accountNumber",
+                ifsc, amount, remark, reference_number as "referenceNumber", created_at as "createdAt"
+         FROM transfers WHERE user_id = $1 ORDER BY created_at DESC`,
+        [userId]
+      );
+      return res.rows as StoredTransfer[];
+    } catch (_err) {
+      // Fallback
+    }
+  }
+
+  const list = store.transfers.get(userId) || [];
+  return JSON.parse(JSON.stringify(list));
+}
+
+export async function executeTransfer(
+  userId: string,
+  data: {
+    beneficiaryName: string;
+    accountNumber: string;
+    ifsc: string;
+    amount: number;
+    remark?: string;
+    idempotencyKey: string;
+    referenceNumber: string;
+  }
+): Promise<{ transfer: StoredTransfer; updatedBalance: number }> {
+  if (pool) {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      // Idempotency check
+      const existRes = await client.query(
+        `SELECT id, idempotency_key as "idempotencyKey", user_id as "userId",
+                beneficiary_name as "beneficiaryName", account_number as "accountNumber",
+                ifsc, amount, remark, reference_number as "referenceNumber", created_at as "createdAt"
+         FROM transfers WHERE idempotency_key = $1`,
+        [data.idempotencyKey]
+      );
+      if (existRes.rows.length > 0) {
+        await client.query("COMMIT");
+        const accRes = await client.query(
+          `SELECT available_balance FROM accounts WHERE user_id = $1`,
+          [userId]
+        );
+        return {
+          transfer: existRes.rows[0] as StoredTransfer,
+          updatedBalance: Number(accRes.rows[0]?.available_balance ?? 0),
+        };
+      }
+
+      // Check balance with row lock
+      const accRes = await client.query(
+        `SELECT available_balance FROM accounts WHERE user_id = $1 FOR UPDATE`,
+        [userId]
+      );
+      const currentBal = Number(accRes.rows[0]?.available_balance ?? 0);
+      if (currentBal < data.amount) {
+        await client.query("ROLLBACK");
+        throw new Error("Insufficient funds for transfer");
+      }
+
+      const updatedBalance = currentBal - data.amount;
+      await client.query(
+        `UPDATE accounts SET available_balance = $1, updated_at = NOW() WHERE user_id = $2`,
+        [updatedBalance, userId]
+      );
+
+      const trfId = `trf-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const nowIso = new Date().toISOString();
+
+      await client.query(
+        `INSERT INTO transfers (id, idempotency_key, user_id, beneficiary_name, account_number, ifsc, amount, remark, reference_number, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [
+          trfId,
+          data.idempotencyKey,
+          userId,
+          data.beneficiaryName,
+          data.accountNumber,
+          data.ifsc,
+          data.amount,
+          data.remark || "",
+          data.referenceNumber,
+          nowIso,
+        ]
+      );
+
+      const txId = `tx-${userId}-${Date.now().toString().slice(-4)}`;
+      await client.query(
+        `INSERT INTO transactions (id, user_id, date, description, category, amount, type, balance_after)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          txId,
+          userId,
+          nowIso.slice(0, 10),
+          `Fund Transfer to ${data.beneficiaryName}`,
+          "Transfer",
+          data.amount,
+          "debit",
+          updatedBalance,
+        ]
+      );
+
+      await client.query("COMMIT");
+
+      return {
+        transfer: {
+          id: trfId,
+          idempotencyKey: data.idempotencyKey,
+          userId,
+          beneficiaryName: data.beneficiaryName,
+          accountNumber: data.accountNumber,
+          ifsc: data.ifsc,
+          amount: data.amount,
+          remark: data.remark,
+          referenceNumber: data.referenceNumber,
+          createdAt: nowIso,
+        },
+        updatedBalance,
+      };
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  // In-Memory Mode
+  const userTransfers = store.transfers.get(userId) || [];
+  const existing = userTransfers.find((t) => t.idempotencyKey === data.idempotencyKey);
+  const acc = store.accounts.get(userId);
+  if (!acc) throw new Error("Account not found");
+
+  if (existing) {
+    return {
+      transfer: existing,
+      updatedBalance: acc.availableBalance ?? 0,
+    };
+  }
+
+  const currentBal = acc.availableBalance ?? 0;
+  if (currentBal < data.amount) {
+    throw new Error("Insufficient funds for transfer");
+  }
+
+  const updatedBalance = currentBal - data.amount;
+  acc.availableBalance = updatedBalance;
+
+  // Also update user record
+  const u = store.users.get(userId);
+  if (u && u.accounts) {
+    u.accounts.availableBalance = updatedBalance;
+  }
+
+  const trfId = `trf-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const nowIso = new Date().toISOString();
+
+  const transfer: StoredTransfer = {
+    id: trfId,
+    idempotencyKey: data.idempotencyKey,
+    userId,
+    beneficiaryName: data.beneficiaryName,
+    accountNumber: data.accountNumber,
+    ifsc: data.ifsc,
+    amount: data.amount,
+    remark: data.remark,
+    referenceNumber: data.referenceNumber,
+    createdAt: nowIso,
+  };
+
+  userTransfers.unshift(transfer);
+  store.transfers.set(userId, userTransfers);
+
+  // Append transaction
+  const txList = store.transactions.get(userId) || [];
+  const newTx: StoredTransaction = {
+    id: `tx-${userId}-${String(txList.length + 1).padStart(3, "0")}`,
+    userId,
+    date: nowIso.slice(0, 10),
+    description: `Fund Transfer to ${data.beneficiaryName}`,
+    category: "Transfer",
+    amount: data.amount,
+    type: "debit",
+    balanceAfter: updatedBalance,
+  };
+  txList.push(newTx);
+  store.transactions.set(userId, txList);
+
+  return { transfer, updatedBalance };
 }
 
 /* =========================================================================

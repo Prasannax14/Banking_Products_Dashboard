@@ -11,6 +11,7 @@ export interface ProductCardProps {
   isCompared?: boolean;
   canCompareMore?: boolean;
   onToggleCompare?: (id: string) => void;
+  isFrozen?: boolean;
 }
 
 // One card renders every product type: the data shape is identical.
@@ -24,6 +25,7 @@ export default function ProductCard({
   isCompared = false,
   canCompareMore = true,
   onToggleCompare,
+  isFrozen = false,
 }: ProductCardProps): JSX.Element {
   const isLoan = product.category === "loan";
   const { name, metrics, ctaLabel } = product;
@@ -109,7 +111,14 @@ export default function ProductCard({
             </label>
           )}
         </div>
-        <span className={"status status-" + status.toLowerCase()}>{status}</span>
+        <div className="card-head-right" style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+          {isFrozen && (
+            <span className="badge badge-crimson card-frozen-badge">
+              Frozen
+            </span>
+          )}
+          <span className={"status status-" + status.toLowerCase()}>{status}</span>
+        </div>
       </header>
       <h3 className="card-title">{name}</h3>
       {interestType && (

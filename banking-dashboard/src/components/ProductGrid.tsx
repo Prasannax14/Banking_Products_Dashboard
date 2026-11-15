@@ -14,6 +14,7 @@ export interface ProductGridProps {
   comparedIds?: string[];
   onToggleCompare?: (id: string) => void;
   sortMode?: SortMode;
+  frozenCardIds?: string[];
 }
 
 export default function ProductGrid({
@@ -27,6 +28,7 @@ export default function ProductGrid({
   comparedIds = [],
   onToggleCompare,
   sortMode = "recommended",
+  frozenCardIds = [],
 }: ProductGridProps): JSX.Element {
   if (products.length === 0) {
     return (
@@ -88,6 +90,7 @@ export default function ProductGrid({
                   isCompared={comparedIds.includes(p.id)}
                   canCompareMore={canCompareMore || comparedIds.includes(p.id)}
                   onToggleCompare={onToggleCompare}
+                  isFrozen={frozenCardIds.includes(p.id)}
                 />
               ))}
             </div>
@@ -113,6 +116,7 @@ export default function ProductGrid({
           isCompared={comparedIds.includes(p.id)}
           canCompareMore={canCompareMore || comparedIds.includes(p.id)}
           onToggleCompare={onToggleCompare}
+          isFrozen={frozenCardIds.includes(p.id)}
         />
       ))}
     </div>

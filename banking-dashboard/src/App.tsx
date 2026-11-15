@@ -3,6 +3,10 @@ import { fetchProducts } from "./api/productsApi.js";
 import { fetchUsers, fetchSession, loginUser } from "./api/usersApi.js";
 import { fetchApplications, advanceLoanApplication } from "./api/applicationsApi.js";
 import { fetchTransactions } from "./api/transactionsApi.js";
+import {
+  fetchCardSettings,
+  updateCardSettings as apiUpdateCardSettings,
+} from "./api/cardsApi.js";
 import { checkLoanEligibility } from "./utils/loanEligibility.js";
 import { recommendProducts, type RecommendedProducts } from "./utils/recommend.js";
 import { extractDues, getToday } from "./utils/dues.js";
@@ -21,6 +25,8 @@ import type {
   LoanApplication,
   DueItem,
   Transaction,
+  CardSettings,
+  FundTransfer,
 } from "./domain/types.js";
 import CategoryTabs from "./components/CategoryTabs.js";
 import SearchBox from "./components/SearchBox.js";
@@ -44,6 +50,7 @@ import MastheadAlertBell from "./components/MastheadAlertBell.js";
 import QuickPayModal from "./components/QuickPayModal.js";
 import ScoreSimulatorModal from "./components/ScoreSimulatorModal.js";
 import TransactionsSection from "./components/TransactionsSection.js";
+import TransferModal from "./components/TransferModal.js";
 
 export default function App(): JSX.Element {
   const [data, setData] = useState<ProductsResponse | null>(null);
@@ -65,6 +72,9 @@ export default function App(): JSX.Element {
   const [selectedDue, setSelectedDue] = useState<DueItem | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isScoreSimOpen, setIsScoreSimOpen] = useState<boolean>(false);
+  const [cardSettings, setCardSettings] = useState<CardSettings | null>(null);
+  const [transferModalOpen, setTransferModalOpen] = useState<boolean>(false);
+  const [transferInitialDue, setTransferInitialDue] = useState<DueItem | null>(null);
 
   // Deterministic simulation date: reads ?today=YYYY-MM-DD from URL, or real date
   const currentDate = useMemo(() => {
@@ -157,14 +167,52 @@ export default function App(): JSX.Element {
     loadData();
   }, []);
 
-  // Fetch transactions whenever selected user changes
+  // Fetch transactions and card settings whenever selected user changes
   useEffect(() => {
     if (!selectedUser) {
       setTransactions([]);
+      setCardSettings(null);
       return;
     }
     fetchTransactions(selectedUser).then((txs) => setTransactions(txs));
+    fetchCardSettings().then((cs) => setCardSettings(cs));
   }, [selectedUser?.id]);
+
+  const handleUpdateCardSettings = async (updates: Partial<CardSettings>) => {
+    try {
+      const res = await apiUpdateCardSettings(updates);
+      setCardSettings(res);
+    } catch (err) {
+      console.error("Failed to update card settings:", err);
+    }
+  };
+
+  const handlePayNow = (due: DueItem) => {
+    setTransferInitialDue(due);
+    setTransferModalOpen(true);
+  };
+
+  const handleTransferSuccess = (
+    _transfer: FundTransfer,
+    updatedBalance: number
+  ) => {
+    if (selectedUser && selectedUser.accounts) {
+      const updatedUser = {
+        ...selectedUser,
+        accounts: {
+          ...selectedUser.accounts,
+          availableBalance: updatedBalance,
+        },
+      };
+      setSelectedUser(updatedUser);
+      setUsers((prev) =>
+        prev.map((u) => (u.id === updatedUser.id ? updatedUser : u))
+      );
+    }
+    if (selectedUser) {
+      fetchTransactions(selectedUser).then(setTransactions);
+    }
+  };
 
   // Debounce search query to 300ms for URL synchronization
   const [debouncedQuery, setDebouncedQuery] = useState(query);
@@ -372,9 +420,20 @@ export default function App(): JSX.Element {
             </div>
             {selectedUser && (
               <div className="masthead-user">
+                <button
+                  type="button"
+                  className="cta cta-secondary cta-compact masthead-transfer-btn"
+                  onClick={() => {
+                    setTransferInitialDue(null);
+                    setTransferModalOpen(true);
+                  }}
+                  aria-label="Transfer money"
+                >
+                  Transfer 💸
+                </button>
                 <MastheadAlertBell
                   dues={dues}
-                  onPayNow={(due) => setSelectedDue(due)}
+                  onPayNow={handlePayNow}
                   currentDateStr={currentDate}
                 />
                 <UserInfoSwitch checked={infoOpen} onChange={setInfoOpen} />
@@ -399,7 +458,7 @@ export default function App(): JSX.Element {
           user={selectedUser}
           products={enrichedProducts}
           dues={dues}
-          onPayNow={(due) => setSelectedDue(due)}
+          onPayNow={handlePayNow}
           onOpenScoreSim={() => setIsScoreSimOpen(true)}
         />
       )}
@@ -513,6 +572,7 @@ export default function App(): JSX.Element {
               comparedIds={comparedIds}
               onToggleCompare={handleToggleCompare}
               sortMode={sort}
+              frozenCardIds={cardSettings?.isFrozen ? ["cc-001"] : []}
             />
 
             {selectedUser && transactions.length > 0 && (
@@ -537,6 +597,9 @@ export default function App(): JSX.Element {
         }}
         eligibility={selectedEligibility}
         userName={selectedUser?.name}
+        cardSettings={selected?.id === "cc-001" ? cardSettings : null}
+        onUpdateCardSettings={handleUpdateCardSettings}
+        creditLimit={selectedUser?.accounts?.creditLimit}
       />
 
       {applyingProduct && selectedUser && (
@@ -587,6 +650,19 @@ export default function App(): JSX.Element {
           isOpen={isScoreSimOpen}
           onClose={() => setIsScoreSimOpen(false)}
           onSelectProduct={(p) => setSelected(p)}
+        />
+      )}
+
+      {transferModalOpen && selectedUser && (
+        <TransferModal
+          user={selectedUser}
+          isOpen={transferModalOpen}
+          initialDue={transferInitialDue}
+          onClose={() => {
+            setTransferModalOpen(false);
+            setTransferInitialDue(null);
+          }}
+          onTransferSuccess={handleTransferSuccess}
         />
       )}
     </>
