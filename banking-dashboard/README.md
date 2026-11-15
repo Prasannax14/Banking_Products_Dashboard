@@ -87,7 +87,15 @@
    - **Real-Time Status Tracker (`ApplicationTracker.tsx`):** Accessible vertical status stepper (`Submitted` $\rightarrow$ `Under review` $\rightarrow$ `Approved` / `Rejected`) with live timestamps, audit logs, and an interactive **"Fast-forward application ⏩"** control for evaluator demonstration.
    - **Portfolio Activation:** Sanctioned applications issue a sanctioned loan account number (e.g. `LN-XXXX-XXXX`), display a celebration banner, and immediately activate the loan product in user holdings.
 
-5. **Loan EMI Calculator & Rate Shock Analysis:**
+5. **Amortization Schedule & Prepayment Simulator:**
+   - **Pure Reducing-Balance Amortization Engine (`amortization.ts`):** Exact mathematical schedules for both baseline loan terms and accelerated prepayment scenarios. Seamlessly handles reducing-balance compounding, zero interest rates, prepayment caps, and early balance zeroing.
+   - **Prepayment Controls:** Interactive sliders for extra monthly repayments (up to ₹50,000/mo) and dynamic one-time lump-sum contributions assigned to any target month.
+   - **Financial Savings Telemetry:** Instant calculation of total interest saved (in ₹ and %), tenure reduction (e.g., *"2 years 4 months earlier"*), and net total repayment outflow.
+   - **Interactive SVG Payoff Trajectory Chart:** Hand-built, zero-library SVG comparison visualizer mapping baseline payoff curves against accelerated trajectories, complete with hover/keyboard focus tooltips displaying monthly principal/interest payoff details.
+   - **Yearly vs. Monthly Amortization Breakdown:** Toggleable table views summarizing annual debt retirement or paginated 12-month installment schedules.
+   - **Client-Side CSV Export:** One-click instant export generating structured RFC-4180 compliant CSV statements (`prasanna-<product>-amortization.csv`) with full header metadata.
+
+6. **Loan EMI Calculator & Rate Shock Analysis:**
    - Pure reducing-balance mathematical formula: $P \times r \times \frac{(1+r)^n}{(1+r)^n - 1}$.
    - Live interactive sliders for loan principal and tenure with formatted INR outputs (`aria-valuetext`).
    - **Floating Rate Shock Slider:** Allows borrowers to model rate increases from +0.00% to +3.00% in 0.25% increments, calculating the immediate monthly EMI increase and total excess interest paid over the loan term.

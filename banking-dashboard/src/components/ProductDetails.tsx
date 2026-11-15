@@ -1,6 +1,7 @@
-import { useEffect, useRef, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 import { formatINR } from "../utils/format.js";
 import LoanCalculator from "./LoanCalculator.js";
+import AmortizationSchedule from "./AmortizationSchedule.js";
 import type { Product, InterestType, EligibilityResult } from "../domain/types.js";
 
 export interface ProductDetailsProps {
@@ -24,10 +25,12 @@ export default function ProductDetails({
   userName,
 }: ProductDetailsProps): JSX.Element | null {
   const ref = useRef<HTMLDialogElement | null>(null);
+  const [activeTab, setActiveTab] = useState<"overview" | "calculator" | "schedule">("overview");
 
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
+    setActiveTab("overview");
   }, [product]);
 
   if (!product) return null;
@@ -51,103 +54,147 @@ export default function ProductDetails({
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className="dialog dialog-wide"
       aria-labelledby="dialog-title"
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
     >
       <div className="dialog-body">
+        {/* Loan Sub-tabs for Overview / Calculator / Schedule */}
+        {isLoan && (
+          <div className="dialog-nav-tabs" role="tablist" aria-label="Loan details views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "overview"}
+              className={`dialog-tab ${activeTab === "overview" ? "active" : ""}`}
+              onClick={() => setActiveTab("overview")}
+            >
+              Overview & Eligibility
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "calculator"}
+              className={`dialog-tab ${activeTab === "calculator" ? "active" : ""}`}
+              onClick={() => setActiveTab("calculator")}
+            >
+              EMI Calculator & Rate Shock
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "schedule"}
+              className={`dialog-tab ${activeTab === "schedule" ? "active" : ""}`}
+              onClick={() => setActiveTab("schedule")}
+            >
+              Amortization & Prepayments
+            </button>
+          </div>
+        )}
+
         <div className="dialog-scroll">
-          <p className="card-category">{categoryLabel} · {product.status}</p>
-          <h2 id="dialog-title" className="dialog-title">{product.name}</h2>
+          {(!isLoan || activeTab === "overview") && (
+            <>
+              <p className="card-category">{categoryLabel} · {product.status}</p>
+              <h2 id="dialog-title" className="dialog-title">{product.name}</h2>
 
-          {interestType && (
-            <div className={"rate-note rate-" + product.interestType}>
-              <strong>{interestType.label}.</strong> {interestType.description}
-            </div>
-          )}
-
-          <dl className="detail-list">
-            {[...product.metrics, ...product.details].map((row) => (
-              <div key={row.label} className="detail-row">
-                <dt>{row.label}</dt>
-                <dd>{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {/* Eligibility section for loans */}
-          {isLoan && eligibility && (
-            <section className="dialog-eligibility" aria-labelledby="elig-heading">
-              <h3 id="elig-heading" className="elig-section-heading">
-                Eligibility for {userName}
-              </h3>
-
-              {eligibility.result === "already_holds" ? (
-                <p className="elig-already">You already hold this product.</p>
-              ) : (
-                <>
-                  <ul className="elig-checklist" role="list">
-                    {(eligibility.checks || []).map((c) => (
-                      <li key={c.id || c.label} className={"elig-item" + (c.pass ? "" : " elig-item-fail")}>
-                        <CheckIcon pass={c.pass} />
-                        <span className="elig-item-text">
-                          <strong className="elig-item-label">{c.label}</strong>
-                          <span className="elig-item-detail">{c.detail}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {eligibility.result === "not_eligible" && (
-                    <div className="elig-qualify" aria-labelledby="qualify-heading">
-                      <h4 id="qualify-heading" className="elig-qualify-heading">How to qualify</h4>
-                      <ul className="elig-qualify-list" role="list">
-                        {(eligibility.checks || [])
-                          .filter((c) => !c.pass && c.fix)
-                          .map((c) => (
-                            <li key={c.id || c.label} className="elig-qualify-item">
-                              <span className="qualify-dot" aria-hidden="true" />
-                              <span>{c.fix}</span>
-                            </li>
-                          ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {eligibility.result === "eligible" && eligibility.maxAmount != null && (
-                    <div className="elig-terms">
-                      <p className="elig-terms-heading">Indicative terms</p>
-                      <dl className="detail-list">
-                        <div className="detail-row">
-                          <dt>Maximum amount</dt>
-                          <dd>{formatINR(eligibility.maxAmount)}</dd>
-                        </div>
-                        <div className="detail-row">
-                          <dt>Indicative rate</dt>
-                          <dd>{eligibility.indicativeRate?.toFixed(2)}% p.a.</dd>
-                        </div>
-                        <div className="detail-row">
-                          <dt>Estimated EMI</dt>
-                          <dd>{eligibility.estimatedEmi != null ? formatINR(eligibility.estimatedEmi) + "/month" : "—"}</dd>
-                        </div>
-                        <div className="detail-row">
-                          <dt>Rate type</dt>
-                          <dd>{interestType ? interestType.label : "—"}</dd>
-                        </div>
-                      </dl>
-                      <p className="elig-disclaimer">
-                        Rates are indicative only. Final terms are subject to credit assessment.
-                      </p>
-                    </div>
-                  )}
-                </>
+              {interestType && (
+                <div className={"rate-note rate-" + product.interestType}>
+                  <strong>{interestType.label}.</strong> {interestType.description}
+                </div>
               )}
-            </section>
+
+              <dl className="detail-list">
+                {[...product.metrics, ...product.details].map((row) => (
+                  <div key={row.label} className="detail-row">
+                    <dt>{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {/* Eligibility section for loans */}
+              {isLoan && eligibility && (
+                <section className="dialog-eligibility" aria-labelledby="elig-heading">
+                  <h3 id="elig-heading" className="elig-section-heading">
+                    Eligibility for {userName}
+                  </h3>
+
+                  {eligibility.result === "already_holds" ? (
+                    <p className="elig-already">You already hold this product.</p>
+                  ) : (
+                    <>
+                      <ul className="elig-checklist" role="list">
+                        {(eligibility.checks || []).map((c) => (
+                          <li key={c.id || c.label} className={"elig-item" + (c.pass ? "" : " elig-item-fail")}>
+                            <CheckIcon pass={c.pass} />
+                            <span className="elig-item-text">
+                              <strong className="elig-item-label">{c.label}</strong>
+                              <span className="elig-item-detail">{c.detail}</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {eligibility.result === "not_eligible" && (
+                        <div className="elig-qualify" aria-labelledby="qualify-heading">
+                          <h4 id="qualify-heading" className="elig-qualify-heading">How to qualify</h4>
+                          <ul className="elig-qualify-list" role="list">
+                            {(eligibility.checks || [])
+                              .filter((c) => !c.pass && c.fix)
+                              .map((c) => (
+                                <li key={c.id || c.label} className="elig-qualify-item">
+                                  <span className="qualify-dot" aria-hidden="true" />
+                                  <span>{c.fix}</span>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {eligibility.result === "eligible" && eligibility.maxAmount != null && (
+                        <div className="elig-terms">
+                          <p className="elig-terms-heading">Indicative terms</p>
+                          <dl className="detail-list">
+                            <div className="detail-row">
+                              <dt>Maximum amount</dt>
+                              <dd>{formatINR(eligibility.maxAmount)}</dd>
+                            </div>
+                            <div className="detail-row">
+                              <dt>Indicative rate</dt>
+                              <dd>{eligibility.indicativeRate?.toFixed(2)}% p.a.</dd>
+                            </div>
+                            <div className="detail-row">
+                              <dt>Estimated EMI</dt>
+                              <dd>{eligibility.estimatedEmi != null ? formatINR(eligibility.estimatedEmi) + "/month" : "—"}</dd>
+                            </div>
+                            <div className="detail-row">
+                              <dt>Rate type</dt>
+                              <dd>{interestType ? interestType.label : "—"}</dd>
+                            </div>
+                          </dl>
+                          <p className="elig-disclaimer">
+                            Rates are indicative only. Final terms are subject to credit assessment.
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
+              )}
+            </>
           )}
 
-          {isLoan && (
+          {isLoan && activeTab === "calculator" && (
             <LoanCalculator
+              product={product}
+              eligibility={eligibility}
+            />
+          )}
+
+          {isLoan && activeTab === "schedule" && (
+            <AmortizationSchedule
               product={product}
               eligibility={eligibility}
             />
