@@ -1,12 +1,15 @@
 import type { JSX } from "react";
 import { formatINR } from "../utils/format.js";
 import type { User, Product, DueItem } from "../domain/types.js";
+import { calculateNetWorth } from "../utils/scoreSim.js";
+import NetWorthCard from "./NetWorthCard.js";
 
 export interface UserInfoBarProps {
   user: User | null;
   products?: Product[];
   dues?: DueItem[];
   onPayNow?: (due: DueItem) => void;
+  onOpenScoreSim?: () => void;
 }
 
 export default function UserInfoBar({
@@ -14,8 +17,11 @@ export default function UserInfoBar({
   products = [],
   dues = [],
   onPayNow,
+  onOpenScoreSim,
 }: UserInfoBarProps): JSX.Element | null {
   if (!user) return null;
+
+  const netWorthSummary = calculateNetWorth(user, products);
 
   // 1. Credit Card Calculations
   const creditLimit = user.accounts?.creditLimit || 0;
@@ -330,6 +336,14 @@ export default function UserInfoBar({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Net Worth Telemetry Card */}
+      <div className="info-bar-net-worth-row">
+        <NetWorthCard
+          summary={netWorthSummary}
+          onOpenScoreSim={onOpenScoreSim}
+        />
       </div>
     </section>
   );

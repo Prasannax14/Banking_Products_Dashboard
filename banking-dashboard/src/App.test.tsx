@@ -35,6 +35,13 @@ function mockFetchSuccess() {
         json: () => Promise.resolve([]),
       } as Response);
     }
+    if (url.includes("transactions")) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve([]),
+      } as Response);
+    }
     return Promise.reject(new Error("Unknown URL " + url));
   });
 }
@@ -78,6 +85,13 @@ describe("App Component Tests", () => {
         } as Response);
       }
       if (url.includes("applications")) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve([]),
+        } as Response);
+      }
+      if (url.includes("transactions")) {
         return Promise.resolve({
           ok: true,
           status: 200,

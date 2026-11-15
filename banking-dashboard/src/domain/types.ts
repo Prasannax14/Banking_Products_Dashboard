@@ -148,6 +148,84 @@ export interface LoanApplication {
   sanctionedAccountNumber?: string;
 }
 
+export type TransactionCategory =
+  | "Food"
+  | "Groceries"
+  | "Transport"
+  | "Bills"
+  | "Shopping"
+  | "Health"
+  | "Travel"
+  | "Salary"
+  | "EMI"
+  | "Transfer";
+
+export type TransactionType = "credit" | "debit";
+
+export interface Transaction {
+  id: string;
+  userId: string;
+  date: string;
+  description: string;
+  category: TransactionCategory | string;
+  amount: number;
+  type: TransactionType;
+  balanceAfter: number;
+}
+
+export interface CategorySpend {
+  category: string;
+  amount: number;
+  percentage: number;
+  color: string;
+}
+
+export interface MonthlySpendComparison {
+  thisMonthTotal: number;
+  lastMonthTotal: number;
+  difference: number;
+  pctChange: number;
+  direction: "increased" | "decreased" | "flat";
+}
+
+export interface MonthlyIncomeSpend {
+  month: string;
+  monthLabel: string;
+  income: number;
+  spend: number;
+}
+
+export interface SpendingInsights {
+  comparison: MonthlySpendComparison;
+  categorySpends: CategorySpend[];
+  sixMonthHistory: MonthlyIncomeSpend[];
+  totalSpendPeriod: number;
+}
+
+export interface NetWorthSummary {
+  savings: number;
+  deposits: number;
+  investments: number;
+  totalAssets: number;
+  loansOutstanding: number;
+  creditUsed: number;
+  totalLiabilities: number;
+  netWorth: number;
+}
+
+export interface ScoreSimulationResult {
+  baselineScore: number | null;
+  projectedScore: number | null;
+  scoreDelta: number;
+  currentBand: string;
+  projectedBand: string;
+  currentUtilisationPct: number;
+  projectedUtilisationPct: number;
+  newlyEligibleLoanIds: string[];
+  isNewToCredit: boolean;
+  notes: string[];
+}
+
 /* =========================================================================
    Runtime Type Guards (Unknown narrowing, zero `any`)
    ========================================================================= */
@@ -260,4 +338,22 @@ export function isLoanApplication(val: unknown): val is LoanApplication {
 
 export function isLoanApplicationArray(val: unknown): val is LoanApplication[] {
   return Array.isArray(val) && val.every(isLoanApplication);
+}
+
+export function isTransaction(val: unknown): val is Transaction {
+  if (!isObject(val)) return false;
+  return (
+    typeof val["id"] === "string" &&
+    typeof val["userId"] === "string" &&
+    typeof val["date"] === "string" &&
+    typeof val["description"] === "string" &&
+    typeof val["category"] === "string" &&
+    typeof val["amount"] === "number" &&
+    (val["type"] === "credit" || val["type"] === "debit") &&
+    typeof val["balanceAfter"] === "number"
+  );
+}
+
+export function isTransactionArray(val: unknown): val is Transaction[] {
+  return Array.isArray(val) && val.every(isTransaction);
 }

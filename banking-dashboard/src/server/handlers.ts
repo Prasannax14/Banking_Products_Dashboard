@@ -19,6 +19,7 @@ import {
   getApplicationByIdempotencyKey,
   saveApplication,
   advanceApplication,
+  getTransactions,
 } from "./db.js";
 
 export interface RequestLike extends IncomingMessage {
@@ -248,6 +249,29 @@ export async function handleGetSummary(
     sendJson(res, 200, summary);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Error fetching summary";
+    sendJson(res, 500, { error: message });
+  }
+}
+
+/**
+ * GET /api/transactions
+ * Returns deterministic transaction feed for the active session user.
+ */
+export async function handleGetTransactions(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  try {
+    const transactions = await getTransactions(auth.userId);
+    sendJson(res, 200, transactions);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Error fetching transactions";
     sendJson(res, 500, { error: message });
   }
 }
@@ -545,6 +569,15 @@ export async function handleApiRequest(
   if (cleanPath === "/api/summary") {
     if (method === "GET") {
       await handleGetSummary(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/transactions") {
+    if (method === "GET") {
+      await handleGetTransactions(req, res);
       return true;
     }
     sendJson(res, 405, { error: "Method not allowed" });

@@ -20,6 +20,7 @@ import {
   handleGetApplications,
   handlePostApplications,
   handleAdvanceApplication,
+  handleGetTransactions,
   handleApiRequest,
 } from "./handlers.js";
 
@@ -491,6 +492,55 @@ describe("Phase 10: Backend and Session Security", () => {
       // Verify user holding is now ACTIVE for ln-002!
       user = (await getUserById("u-001"))!;
       expect(user.holdings?.["ln-002"]).toBe("Active");
+    });
+  });
+
+  describe("Transactions API (GET /api/transactions)", () => {
+    it("returns 401 when no session cookie is provided", async () => {
+      const req = createMockReq({
+        method: "GET",
+        url: "/api/transactions",
+      });
+      const res = createMockRes();
+      await handleGetTransactions(req, res as any);
+      expect(res.statusCode).toBe(401);
+      expect(res.getJson().error).toMatch(/unauthorized/i);
+    });
+
+    it("returns 200 with deterministic transactions list for session user", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "GET",
+        url: "/api/transactions",
+        headers: { cookie },
+      });
+      const res = createMockRes();
+      await handleGetTransactions(req, res as any);
+      expect(res.statusCode).toBe(200);
+
+      const txs = res.getJson();
+      expect(Array.isArray(txs)).toBe(true);
+      expect(txs.length).toBeGreaterThanOrEqual(20);
+
+      // Gowtham's transactions
+      expect(txs.every((t: any) => t.userId === "u-001")).toBe(true);
+      expect(txs[0].balanceAfter).toBe(485000); // Most recent transaction matches ending balance
+    });
+
+    it("strictly isolates user transactions: a user never sees another user's ledger", async () => {
+      const cookieKavya = serializeSessionCookie("u-004");
+      const req = createMockReq({
+        method: "GET",
+        url: "/api/transactions",
+        headers: { cookie: cookieKavya },
+      });
+      const res = createMockRes();
+      await handleGetTransactions(req, res as any);
+      expect(res.statusCode).toBe(200);
+
+      const txs = res.getJson();
+      expect(txs.every((t: any) => t.userId === "u-004")).toBe(true);
+      expect(txs.some((t: any) => t.userId === "u-001")).toBe(false);
     });
   });
 });

@@ -106,6 +106,24 @@
    - **Upcoming Dues Telemetry Tile (`UserInfoBar.tsx`):** Fourth dashboard telemetry card displaying top 3 prioritized obligations with live relative countdowns (*"Due in 2 days"*, *"Overdue by 3 days"*).
    - **One-Click Quick Pay Modal (`QuickPayModal.tsx`):** Modal allowing instant settlement with toggle between "Total Due" and "Minimum Due", animated settlement receipt, and live holding balance/due reduction.
 
+8. **Transactions Ledger, Spending Insights, Net Worth & Score Simulator (Phase 14):**
+   - **Deterministic Ledger Engine (`seedData.ts`):** Generates 90–180 days of realistic, seeded transactions (`Food`, `Groceries`, `Transport`, `Bills`, `Shopping`, `Health`, `Travel`, `Salary`, `EMI`, `Transfer`). Monthly salary credits around the 1st, loan auto-debits on the 5th matching user debt, credit card settlements on the 20th, student/allowance patterns for Kavya, and starter cash flow for Imran. **Balances mathematically reconcile to the rupee with `accounts.availableBalance` at the end.**
+   - **Interactive Transactions Section (`TransactionsSection.tsx`):**
+     - Live debounced text search (matches description, merchant ID, amount, and date).
+     - Dual dropdown filtering across all 10 transaction categories and credit/debit types.
+     - Chronological date grouping headers (*"15 Nov 2026"*, *"01 Nov 2026"*).
+     - Accessible 20/page pagination with active page indicators and total record counters.
+     - One-click RFC-4180 compliant CSV export (`prasanna-transactions-<userId>.csv`).
+   - **Spending Insights Visualizations:**
+     - *This Month vs Last Month:* Trajectory comparison card highlighting monthly spend differential and percentage shift (e.g. *"▼ 12.4% Lower spending than previous month"*).
+     - *Hand-Built SVG Donut Chart (`SpendingDonutChart.tsx`):* Custom zero-dependency circular arc visualizer with center focus readouts, accessible keyboard/hover segment emphasis, and interactive color-coded category legend.
+     - *6-Month Inflows vs Outflows Chart (`IncomeSpendBarChart.tsx`):* Custom SVG grouped bar chart comparing monthly income (Emerald) vs debits (Crimson), with live hover telemetry and complete screen reader text equivalent tables.
+   - **Net Worth Telemetry Card (`NetWorthCard.tsx`):** Displays overall financial health ($Assets - Debt$), comparative ratio progress bar, and dual-column itemized breakdown of liquid savings, deposits, investments, loan principal, and credit card usage.
+   - **Pure Credit Score Simulator (`scoreSim.ts`, `ScoreSimulatorModal.tsx`):**
+     - Models credit bureau score changes from paying off credit card balances (utilization bands: 0–30%, 31–50%, 51–75%, 76%+) and retiring active loan debt.
+     - Strict $[-60, +60]$ points delta bounding and prominent credit bureau regulatory disclaimer.
+     - Live projected score tier advancement and **real-time newly unlocked loan pre-qualification detection** (re-evaluates underwriting rules on the simulated profile).
+
 6. **Loan EMI Calculator & Rate Shock Analysis:**
    - Pure reducing-balance mathematical formula: $P \times r \times \frac{(1+r)^n}{(1+r)^n - 1}$.
    - Live interactive sliders for loan principal and tenure with formatted INR outputs (`aria-valuetext`).

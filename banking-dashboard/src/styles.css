@@ -3916,6 +3916,738 @@ body.has-compare-tray .main {
 }
 
 /* =========================================================
+   Phase 14: Transactions, Spending Insights & Score Sim
+   ========================================================= */
+
+/* Net Worth Card */
+.info-bar-net-worth-row {
+  margin-top: 14px;
+}
+
+.net-worth-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
+.net-worth-amount-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 10px 0 14px;
+  flex-wrap: wrap;
+}
+
+.net-worth-headline {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.net-worth-formula-tag {
+  font-size: 0.85rem;
+  color: var(--slate);
+  font-weight: 500;
+}
+
+.net-worth-ratio-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--line);
+  margin-bottom: 16px;
+}
+
+.ratio-segment.assets-seg {
+  background: var(--emerald);
+  transition: width 0.3s ease;
+}
+
+.ratio-segment.liabilities-seg {
+  background: var(--crimson);
+  transition: width 0.3s ease;
+}
+
+.net-worth-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 640px) {
+  .net-worth-columns {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.net-worth-col {
+  background: var(--pearl);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.col-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.825rem;
+  font-weight: 600;
+}
+
+.col-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot-assets {
+  background: var(--emerald);
+}
+
+.dot-liabilities {
+  background: var(--crimson);
+}
+
+.col-total {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.col-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.col-list li {
+  display: flex;
+  justify-content: space-between;
+  color: var(--charcoal);
+}
+
+.col-list li span:last-child {
+  font-weight: 600;
+}
+
+/* Spending Insights & Transactions Section */
+.transactions-section {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.section-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.section-header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.spending-insights-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1.3fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 1024px) {
+  .spending-insights-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.spend-comparison-card,
+.spend-donut-card,
+.income-spend-bar-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.month-compare-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin: 20px 0 16px;
+  text-align: center;
+}
+
+.month-label {
+  font-size: 0.775rem;
+  color: var(--slate);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.month-val {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin-top: 4px;
+}
+
+.compare-divider {
+  width: 1px;
+  height: 40px;
+  background: var(--line);
+}
+
+.month-delta-badge-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.compare-hint {
+  font-size: 0.775rem;
+  color: var(--slate);
+}
+
+/* Spending Donut Chart */
+.spending-donut-container {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+@media (max-width: 480px) {
+  .spending-donut-container {
+    flex-direction: column;
+  }
+}
+
+.donut-visual-wrap {
+  width: 140px;
+  height: 140px;
+  flex-shrink: 0;
+}
+
+.spending-donut-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.donut-center-sub {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.donut-center-val {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.donut-legend {
+  flex: 1;
+  min-width: 0;
+}
+
+.legend-title {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--slate);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.legend-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.775rem;
+  padding: 3px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.legend-item:hover,
+.legend-item.active,
+.legend-item:focus {
+  background: var(--pearl);
+  outline: none;
+}
+
+.legend-item-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-item-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-pct {
+  color: var(--slate);
+  font-size: 0.725rem;
+  width: 32px;
+  text-align: right;
+}
+
+/* 6-Month Income vs Spend Chart */
+.income-spend-chart-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.chart-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+}
+
+.chart-legend-row {
+  display: flex;
+  gap: 14px;
+}
+
+.chart-legend-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--charcoal);
+  font-weight: 500;
+}
+
+.chart-live-tooltip {
+  background: var(--pearl);
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+
+.svg-responsive-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.income-spend-svg {
+  width: 100%;
+  height: auto;
+  min-width: 360px;
+}
+
+.chart-bar-group {
+  cursor: pointer;
+}
+
+.chart-bar-group:focus {
+  outline: none;
+}
+
+/* Transactions Ledger Container */
+.transactions-ledger-box {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.ledger-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  gap: 12px;
+  background: var(--pearl);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.ledger-search-wrap {
+  flex: 1 1 260px;
+}
+
+.ledger-filters-wrap {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ledger-table-wrap {
+  overflow-x: auto;
+}
+
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.ledger-table th {
+  padding: 12px 20px;
+  background: var(--white);
+  color: var(--slate);
+  font-weight: 600;
+  font-size: 0.775rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--line);
+}
+
+.date-group-header-cell {
+  background: rgba(10, 37, 64, 0.03);
+  padding: 8px 20px;
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.date-group-pill {
+  font-size: 0.75rem;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.tx-row {
+  border-bottom: 1px solid rgba(10, 37, 64, 0.06);
+  transition: background 0.15s ease;
+}
+
+.tx-row:hover {
+  background: rgba(0, 212, 178, 0.03);
+}
+
+.tx-desc-cell {
+  padding: 14px 20px;
+}
+
+.tx-desc-main {
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.tx-id-sub {
+  font-size: 0.75rem;
+  color: var(--slate);
+  margin-top: 2px;
+}
+
+.tx-category-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--pearl);
+  font-size: 0.75rem;
+  color: var(--charcoal);
+  font-weight: 500;
+}
+
+.tx-amount-cell {
+  padding: 14px 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tx-amount-cell.credit-amt {
+  color: var(--emerald);
+}
+
+.tx-amount-cell.debit-amt {
+  color: var(--charcoal);
+}
+
+.tx-balance-cell {
+  padding: 14px 20px;
+  font-weight: 600;
+  color: var(--slate);
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  background: var(--pearl);
+  border-top: 1px solid var(--line);
+  font-size: 0.825rem;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-indicator {
+  font-weight: 600;
+  color: var(--charcoal);
+}
+
+/* Score Simulator Modal */
+.score-sim-modal {
+  max-width: 680px;
+}
+
+.score-sim-disclaimer {
+  display: flex;
+  gap: 8px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #92400E;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  margin-bottom: 20px;
+}
+
+.score-scoreboard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: var(--pearl);
+  border-radius: 12px;
+  padding: 18px 24px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 540px) {
+  .score-scoreboard {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .score-arrow-indicator {
+    transform: rotate(90deg);
+  }
+}
+
+.score-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  text-align: center;
+}
+
+.score-tile.current {
+  opacity: 0.9;
+}
+
+.score-tile.projected {
+  background: var(--white);
+  padding: 12px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(10, 37, 64, 0.08);
+}
+
+.score-label {
+  font-size: 0.75rem;
+  color: var(--slate);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.score-value {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1;
+  margin: 4px 0;
+}
+
+.score-value.projected-val {
+  color: var(--teal);
+}
+
+.score-band-tag {
+  font-size: 0.775rem;
+  font-weight: 600;
+  color: var(--slate);
+}
+
+.projected-tag {
+  color: var(--emerald);
+  font-weight: 700;
+}
+
+.score-delta-tag {
+  display: inline-block;
+  align-self: center;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: rgba(0, 135, 90, 0.15);
+  color: var(--emerald);
+  font-weight: 700;
+  font-size: 0.75rem;
+  margin-top: 4px;
+}
+
+.score-util-detail {
+  font-size: 0.75rem;
+  color: var(--slate);
+  margin-top: 4px;
+}
+
+.score-arrow-indicator {
+  font-size: 1.5rem;
+  color: var(--teal);
+  font-weight: bold;
+}
+
+.score-sim-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.sim-slider-group {
+  background: var(--pearl);
+  border-radius: 8px;
+  padding: 14px 18px;
+}
+
+.sim-slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.sim-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.sim-value-pill {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--white);
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+
+.score-sim-unlocks {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+.sim-unlocks-title {
+  font-size: 0.925rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0 0 10px;
+}
+
+.unlocked-products-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.unlock-success-msg {
+  font-size: 0.85rem;
+  color: var(--emerald);
+  margin-bottom: 4px;
+}
+
+.unlocked-product-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 212, 178, 0.06);
+  border: 1px solid rgba(0, 212, 178, 0.3);
+  border-radius: 8px;
+  padding: 12px 16px;
+  gap: 12px;
+}
+
+.unlocked-name {
+  font-weight: 700;
+  color: var(--navy);
+  font-size: 0.9rem;
+}
+
+.unlocked-rate {
+  font-size: 0.775rem;
+  color: var(--slate);
+  margin-top: 2px;
+}
+
+.no-unlocks-text {
+  font-size: 0.825rem;
+  color: var(--slate);
+  line-height: 1.4;
+}
+
+.score-sim-new-user {
+  text-align: center;
+  padding: 24px 16px;
+  background: var(--pearl);
+  border-radius: 12px;
+}
+
+.score-sim-tips {
+  text-align: left;
+  margin-top: 16px;
+  background: var(--white);
+  padding: 14px 18px;
+  border-radius: 8px;
+  font-size: 0.825rem;
+}
+
+.score-sim-tips ul {
+  padding-left: 18px;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* =========================================================
    Reduced Motion
    ========================================================= */
 @media (prefers-reduced-motion: reduce) {

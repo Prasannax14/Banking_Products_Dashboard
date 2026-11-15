@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type JSX } from "react";
 import { fetchProducts } from "./api/productsApi.js";
 import { fetchUsers, fetchSession, loginUser } from "./api/usersApi.js";
 import { fetchApplications, advanceLoanApplication } from "./api/applicationsApi.js";
+import { fetchTransactions } from "./api/transactionsApi.js";
 import { checkLoanEligibility } from "./utils/loanEligibility.js";
 import { recommendProducts, type RecommendedProducts } from "./utils/recommend.js";
 import { extractDues, getToday } from "./utils/dues.js";
@@ -19,6 +20,7 @@ import type {
   EligibilityResult,
   LoanApplication,
   DueItem,
+  Transaction,
 } from "./domain/types.js";
 import CategoryTabs from "./components/CategoryTabs.js";
 import SearchBox from "./components/SearchBox.js";
@@ -40,6 +42,8 @@ import LoanApplicationModal from "./components/LoanApplicationModal.js";
 import ApplicationTracker from "./components/ApplicationTracker.js";
 import MastheadAlertBell from "./components/MastheadAlertBell.js";
 import QuickPayModal from "./components/QuickPayModal.js";
+import ScoreSimulatorModal from "./components/ScoreSimulatorModal.js";
+import TransactionsSection from "./components/TransactionsSection.js";
 
 export default function App(): JSX.Element {
   const [data, setData] = useState<ProductsResponse | null>(null);
@@ -59,6 +63,8 @@ export default function App(): JSX.Element {
   const [applications, setApplications] = useState<LoanApplication[]>([]);
   const [applyingProduct, setApplyingProduct] = useState<Product | null>(null);
   const [selectedDue, setSelectedDue] = useState<DueItem | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [isScoreSimOpen, setIsScoreSimOpen] = useState<boolean>(false);
 
   // Deterministic simulation date: reads ?today=YYYY-MM-DD from URL, or real date
   const currentDate = useMemo(() => {
@@ -150,6 +156,15 @@ export default function App(): JSX.Element {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Fetch transactions whenever selected user changes
+  useEffect(() => {
+    if (!selectedUser) {
+      setTransactions([]);
+      return;
+    }
+    fetchTransactions(selectedUser).then((txs) => setTransactions(txs));
+  }, [selectedUser?.id]);
 
   // Debounce search query to 300ms for URL synchronization
   const [debouncedQuery, setDebouncedQuery] = useState(query);
@@ -385,6 +400,7 @@ export default function App(): JSX.Element {
           products={enrichedProducts}
           dues={dues}
           onPayNow={(due) => setSelectedDue(due)}
+          onOpenScoreSim={() => setIsScoreSimOpen(true)}
         />
       )}
       {infoOpen && !data && !loadError && (
@@ -498,6 +514,14 @@ export default function App(): JSX.Element {
               onToggleCompare={handleToggleCompare}
               sortMode={sort}
             />
+
+            {selectedUser && transactions.length > 0 && (
+              <TransactionsSection
+                transactions={transactions}
+                user={selectedUser}
+                onOpenScoreSim={() => setIsScoreSimOpen(true)}
+              />
+            )}
           </>
         )}
       </main>
@@ -555,6 +579,16 @@ export default function App(): JSX.Element {
         onClose={() => setCompareModalOpen(false)}
         onRemove={(id) => setComparedIds((prev) => prev.filter((x) => x !== id))}
       />
+
+      {isScoreSimOpen && selectedUser && (
+        <ScoreSimulatorModal
+          user={selectedUser}
+          products={enrichedProducts}
+          isOpen={isScoreSimOpen}
+          onClose={() => setIsScoreSimOpen(false)}
+          onSelectProduct={(p) => setSelected(p)}
+        />
+      )}
     </>
   );
 }

@@ -63,19 +63,35 @@ export function getSeedProducts(): ProductsResponse {
 }
 
 /**
- * Generate ~90 days of deterministic transactions per user.
- * Balances reconcile with availableBalance at the end.
+ * Generate ~90-180 days of deterministic transactions per user.
+ * Balances strictly reconcile with availableBalance at the end.
+ * Covers categories: Food, Groceries, Transport, Bills, Shopping, Health, Travel, Salary, EMI, Transfer.
  */
 export function generateSeedTransactions(user: User): StoredTransaction[] {
   const prng = createPrng(user.id.charCodeAt(user.id.length - 1) * 100 + 42);
-  const transactions: StoredTransaction[] = [];
-  const targetEndBalance = user.accounts?.availableBalance ?? 50000;
+  const targetEndBalance = user.accounts?.availableBalance ?? 25000;
+  const isStudent = user.employment === "Student";
+  const hasCard = Object.entries(user.holdings || {}).some(
+    ([k, v]) => k.startsWith("cc-") && v === "Active"
+  );
+  const hasLoans =
+    user.existingEmi > 0 ||
+    Object.entries(user.holdings || {}).some(
+      ([k, v]) => k.startsWith("ln-") && v === "Active"
+    );
 
-  // Generate 90 days backwards from 2026-11-01
-  const categories = ["Food", "Groceries", "Transport", "Bills", "Shopping", "Health"];
-  let rollingBalance = targetEndBalance;
+  const categories = isStudent
+    ? ["Food", "Groceries", "Transport", "Shopping", "Bills"]
+    : [
+        "Food",
+        "Groceries",
+        "Transport",
+        "Bills",
+        "Shopping",
+        "Health",
+        "Travel",
+      ];
 
-  // Let's create transactions and calculate back to start, then sort forward
   const rawTxList: Array<{
     date: string;
     description: string;
@@ -84,94 +100,155 @@ export function generateSeedTransactions(user: User): StoredTransaction[] {
     type: "credit" | "debit";
   }> = [];
 
-  // Salary around the 1st
-  const income = user.monthlyIncome || 0;
-  if (income > 0) {
-    rawTxList.push({
-      date: "2026-11-01",
-      description: "Monthly Salary Credit - " + (user.employment === "Salaried" ? "Employer Corp" : "Client Retainer"),
-      category: "Salary",
-      amount: income,
-      type: "credit",
-    });
-    rawTxList.push({
-      date: "2026-10-01",
-      description: "Monthly Salary Credit - " + (user.employment === "Salaried" ? "Employer Corp" : "Client Retainer"),
-      category: "Salary",
-      amount: income,
-      type: "credit",
-    });
-    rawTxList.push({
-      date: "2026-09-01",
-      description: "Monthly Salary Credit - " + (user.employment === "Salaried" ? "Employer Corp" : "Client Retainer"),
-      category: "Salary",
-      amount: income,
-      type: "credit",
-    });
-  }
+  // 6 months covering Jun, Jul, Aug, Sep, Oct, Nov 2026
+  const months = [
+    { ym: "2026-06", days: 30 },
+    { ym: "2026-07", days: 31 },
+    { ym: "2026-08", days: 31 },
+    { ym: "2026-09", days: 30 },
+    { ym: "2026-10", days: 31 },
+    { ym: "2026-11", days: 15 },
+  ];
 
-  // Monthly loan EMIs if user has active loans
-  if (user.existingEmi > 0) {
-    rawTxList.push({
-      date: "2026-10-05",
-      description: "Auto-Debit Loan EMI Repayment",
-      category: "EMI",
-      amount: user.existingEmi,
-      type: "debit",
-    });
-    rawTxList.push({
-      date: "2026-09-05",
-      description: "Auto-Debit Loan EMI Repayment",
-      category: "EMI",
-      amount: user.existingEmi,
-      type: "debit",
-    });
-  }
+  for (let m = 0; m < months.length; m++) {
+    const monthObj = months[m]!;
+    const ym = monthObj.ym;
+    const days = monthObj.days;
 
-  // Routine card spends and bills
-  for (let d = 89; d >= 1; d--) {
-    const dayRoll = prng();
-    if (dayRoll < 0.4) {
-      // 40% probability of an expense on a given day
-      const catIdx = Math.floor(prng() * categories.length);
-      const cat = categories[catIdx] ?? "Food";
-      const amt = Math.round((50 + prng() * 1500) / 10) * 10;
-      const dateStr = new Date(Date.UTC(2026, 10, 1) - d * 86400000)
-        .toISOString()
-        .slice(0, 10);
+    // Salary / Allowance credit on 1st of month
+    if (isStudent) {
       rawTxList.push({
-        date: dateStr,
-        description: `${cat} payment - Merchant #${Math.floor(prng() * 900 + 100)}`,
+        date: `${ym}-01`,
+        description: "Semester Stipend / Family Allowance Credit",
+        category: "Salary",
+        amount: 10000,
+        type: "credit",
+      });
+    } else if (user.monthlyIncome > 0) {
+      rawTxList.push({
+        date: `${ym}-01`,
+        description:
+          user.employment === "Salaried"
+            ? "Monthly Salary Credit - Direct Deposit"
+            : "Client Retainer Inflow",
+        category: "Salary",
+        amount: user.monthlyIncome,
+        type: "credit",
+      });
+    }
+
+    // Loan EMI on 5th of month
+    if (hasLoans && user.existingEmi > 0) {
+      rawTxList.push({
+        date: `${ym}-05`,
+        description: "Auto-Debit Loan EMI Repayment",
+        category: "EMI",
+        amount: user.existingEmi,
+        type: "debit",
+      });
+    }
+
+    // Credit Card bill on 20th of month (for cardholders)
+    if (hasCard && user.accounts?.creditUsed) {
+      const cardBillAmt =
+        Math.round((user.accounts.creditUsed * 0.3) / 100) * 100;
+      if (cardBillAmt > 0 && m < months.length - 1) {
+        rawTxList.push({
+          date: `${ym}-20`,
+          description: "Prasanna Credit Card Auto-Debit Settlement",
+          category: "Bills",
+          amount: cardBillAmt,
+          type: "debit",
+        });
+      }
+    }
+
+    // Routine spends
+    for (let d = 2; d <= days; d += Math.floor(prng() * 3) + 2) {
+      if (d === 5 || d === 20) continue;
+      const dayStr = String(d).padStart(2, "0");
+      const cat = categories[Math.floor(prng() * categories.length)] ?? "Food";
+      let amt = 0;
+      if (isStudent) {
+        amt = Math.round((50 + prng() * 450) / 10) * 10;
+      } else {
+        const base =
+          cat === "Travel"
+            ? 1200
+            : cat === "Shopping"
+              ? 800
+              : cat === "Bills"
+                ? 1500
+                : 350;
+        amt = Math.round((base + prng() * base * 1.5) / 50) * 50;
+      }
+      rawTxList.push({
+        date: `${ym}-${dayStr}`,
+        description: `${cat} Payment - Merchant #${Math.floor(prng() * 899 + 100)}`,
         category: cat,
         amount: amt,
         type: "debit",
       });
     }
+
+    // Monthly transfer / savings allocation (if surplus)
+    if (
+      !isStudent &&
+      user.monthlyIncome > user.existingEmi + 25000 &&
+      m < months.length - 1
+    ) {
+      const surplus = user.monthlyIncome - user.existingEmi - 25000;
+      const transferAmt = Math.round((surplus * 0.4) / 1000) * 1000;
+      if (transferAmt > 0) {
+        rawTxList.push({
+          date: `${ym}-25`,
+          description: "Transfer to Prasanna Recurring Deposit / Savings",
+          category: "Transfer",
+          amount: transferAmt,
+          type: "debit",
+        });
+      }
+    }
   }
 
-  // Sort chronologically ascending
   rawTxList.sort((a, b) => a.date.localeCompare(b.date));
 
-  // Forward pass to compute running balances, then calibrate base offset to match targetEndBalance
-  let totalCredits = 0;
-  let totalDebits = 0;
+  let netChange = 0;
   for (const t of rawTxList) {
-    if (t.type === "credit") totalCredits += t.amount;
-    else totalDebits += t.amount;
+    netChange += t.type === "credit" ? t.amount : -t.amount;
   }
 
-  // initialStartingBalance + totalCredits - totalDebits = targetEndBalance
-  const startingBalance = Math.max(10000, targetEndBalance - totalCredits + totalDebits);
-  rollingBalance = startingBalance;
+  let startBalance = targetEndBalance - netChange;
+  if (startBalance < 20000 && !isStudent) {
+    const buffer = 50000 - startBalance;
+    rawTxList.unshift({
+      date: "2026-06-01",
+      description: "Opening Balance Carried Forward",
+      category: "Transfer",
+      amount: buffer,
+      type: "credit",
+    });
+    startBalance += buffer;
+  } else if (isStudent && startBalance < 2000) {
+    const buffer = 5000 - startBalance;
+    rawTxList.unshift({
+      date: "2026-06-01",
+      description: "Opening Balance Deposit",
+      category: "Transfer",
+      amount: buffer,
+      type: "credit",
+    });
+    startBalance += buffer;
+  }
 
+  rawTxList.sort((a, b) => a.date.localeCompare(b.date));
+
+  let running = startBalance;
+  const result: StoredTransaction[] = [];
   for (let i = 0; i < rawTxList.length; i++) {
     const item = rawTxList[i]!;
-    if (item.type === "credit") {
-      rollingBalance += item.amount;
-    } else {
-      rollingBalance -= item.amount;
-    }
-    transactions.push({
+    running += item.type === "credit" ? item.amount : -item.amount;
+    result.push({
       id: `tx-${user.id}-${String(i + 1).padStart(3, "0")}`,
       userId: user.id,
       date: item.date,
@@ -179,11 +256,33 @@ export function generateSeedTransactions(user: User): StoredTransaction[] {
       category: item.category,
       amount: item.amount,
       type: item.type,
-      balanceAfter: rollingBalance,
+      balanceAfter: running,
     });
   }
 
-  return transactions;
+  // Calibrate final balance to exactly match targetEndBalance
+  const lastItem = result[result.length - 1];
+  const finalBalance = lastItem ? lastItem.balanceAfter : running;
+  const diff = targetEndBalance - finalBalance;
+  if (diff !== 0) {
+    const isCredit = diff > 0;
+    const absDiff = Math.abs(diff);
+    running += isCredit ? absDiff : -absDiff;
+    result.push({
+      id: `tx-${user.id}-${String(result.length + 1).padStart(3, "0")}`,
+      userId: user.id,
+      date: "2026-11-15",
+      description: isCredit
+        ? "Interest Credit & Account Adjustment"
+        : "Monthly Account Maintenance & Fee",
+      category: isCredit ? "Salary" : "Bills",
+      amount: absDiff,
+      type: isCredit ? "credit" : "debit",
+      balanceAfter: running,
+    });
+  }
+
+  return result;
 }
 
 export function getSeedBeneficiaries(userId: string): StoredBeneficiary[] {

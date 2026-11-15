@@ -281,6 +281,29 @@ export async function getSummary(userId: string): Promise<{
   };
 }
 
+export async function getTransactions(userId: string): Promise<StoredTransaction[]> {
+  if (pool) {
+    try {
+      const res = await pool.query(
+        `SELECT id, user_id as "userId", date, description, category, amount, type, balance_after as "balanceAfter"
+         FROM transactions WHERE user_id = $1 ORDER BY date DESC, id DESC`,
+        [userId]
+      );
+      if (res.rows.length > 0) {
+        return res.rows as StoredTransaction[];
+      }
+    } catch (_err) {
+      // Fallback
+    }
+  }
+
+  const txs = store.transactions.get(userId) || [];
+  return JSON.parse(JSON.stringify(txs)).sort(
+    (a: StoredTransaction, b: StoredTransaction) =>
+      b.date.localeCompare(a.date) || b.id.localeCompare(a.id)
+  );
+}
+
 export async function getCardSettings(userId: string): Promise<StoredCardSettings> {
   const existing = store.cardSettings.get(userId);
   if (existing) return { ...existing };

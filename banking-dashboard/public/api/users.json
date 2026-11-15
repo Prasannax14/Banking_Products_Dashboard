@@ -78,7 +78,10 @@
     "kyc": "Verified",
     "maskedPan": "PAN DDDXX3456D",
     "customerSinceYears": 1,
-    "holdings": {}
+    "holdings": {},
+    "accounts": {
+      "availableBalance": 8500
+    }
   },
   {
     "id": "u-005",
@@ -133,6 +136,9 @@
     "kyc": "Pending",
     "maskedPan": "PAN GGGXX6789G",
     "customerSinceYears": 1,
-    "holdings": {}
+    "holdings": {},
+    "accounts": {
+      "availableBalance": 42000
+    }
   }
 ]
