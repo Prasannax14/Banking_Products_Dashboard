@@ -1,0 +1,201 @@
+/**
+ * Core domain types for Prasanna Banking Products Dashboard.
+ * Strictly typed with zero `any`.
+ */
+
+export interface Metric {
+  label: string;
+  value: string;
+}
+
+export interface EligibilityRules {
+  minAge: number;
+  maxAgeAtMaturity: number;
+  minMonthlyIncome: number;
+  minCreditScore: number;
+  incomeMultiple: number;
+  tenureMonths: number;
+  minLoanAmount: number;
+  allowedEmployment?: string[] | null;
+  coApplicantAssumed?: boolean;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  category: "savings" | "credit-card" | "loan" | "wealth" | string;
+  status: "Available" | "Pending" | "Active" | string;
+  interestType?: "fixed" | "floating" | string;
+  sortRate?: number | null;
+  sortLimit?: number | null;
+  metrics: Metric[];
+  activeMetrics?: Metric[];
+  outstandingAmount?: number;
+  originalAmount?: number;
+  details: Metric[];
+  eligibility?: EligibilityRules;
+  ctaLabel: string;
+  audience?: string[];
+  requiredDocuments?: string[];
+}
+
+export interface Category {
+  id: string;
+  label: string;
+}
+
+export interface InterestType {
+  id: "fixed" | "floating" | string;
+  label: string;
+  description: string;
+}
+
+export type LoanHoldingStatus = "Active" | "Pending" | "Closed" | string;
+
+export type LoanHolding = Record<string, LoanHoldingStatus>;
+
+export interface Account {
+  availableBalance?: number;
+  fixedDeposits?: number;
+  investments?: number;
+  creditLimit?: number;
+  creditUsed?: number;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  age: number;
+  city: string;
+  employment: "Salaried" | "Self-employed" | "Student" | string;
+  monthlyIncome: number;
+  creditScore: number | null;
+  existingEmi: number;
+  kyc: "Verified" | "Pending" | string;
+  maskedPan: string;
+  customerSinceYears: number;
+  holdings?: LoanHolding;
+  accounts?: Account;
+}
+
+export interface Check {
+  id?: string;
+  label: string;
+  pass: boolean;
+  detail: string;
+  fix?: string;
+}
+
+export interface EligibilityResult {
+  result: "eligible" | "not_eligible" | "already_holds";
+  maxAmount?: number;
+  indicativeRate?: number;
+  estimatedEmi?: number;
+  tenureMonths?: number;
+  checks: Check[];
+  reason?: string;
+}
+
+export interface ProductsResponse {
+  bank: { name: string; shortName: string };
+  categories: Category[];
+  interestTypes: InterestType[];
+  products: Product[];
+}
+
+export interface ProductRecommendation {
+  productId: string;
+  reason: string;
+}
+
+/* =========================================================================
+   Runtime Type Guards (Unknown narrowing, zero `any`)
+   ========================================================================= */
+
+function isObject(val: unknown): val is Record<string, unknown> {
+  return typeof val === "object" && val !== null && !Array.isArray(val);
+}
+
+export function isMetric(val: unknown): val is Metric {
+  if (!isObject(val)) return false;
+  return typeof val["label"] === "string" && typeof val["value"] === "string";
+}
+
+export function isMetricArray(val: unknown): val is Metric[] {
+  return Array.isArray(val) && val.every(isMetric);
+}
+
+export function isProduct(val: unknown): val is Product {
+  if (!isObject(val)) return false;
+  return (
+    typeof val["id"] === "string" &&
+    typeof val["name"] === "string" &&
+    typeof val["category"] === "string" &&
+    typeof val["status"] === "string" &&
+    typeof val["ctaLabel"] === "string" &&
+    Array.isArray(val["metrics"]) &&
+    val["metrics"].every(isMetric) &&
+    Array.isArray(val["details"]) &&
+    val["details"].every(isMetric)
+  );
+}
+
+export function isCategory(val: unknown): val is Category {
+  if (!isObject(val)) return false;
+  return typeof val["id"] === "string" && typeof val["label"] === "string";
+}
+
+export function isInterestType(val: unknown): val is InterestType {
+  if (!isObject(val)) return false;
+  return (
+    typeof val["id"] === "string" &&
+    typeof val["label"] === "string" &&
+    typeof val["description"] === "string"
+  );
+}
+
+export function isProductsResponse(val: unknown): val is ProductsResponse {
+  if (!isObject(val)) return false;
+  const bank = val["bank"];
+  if (
+    !isObject(bank) ||
+    typeof bank["name"] !== "string" ||
+    typeof bank["shortName"] !== "string"
+  ) {
+    return false;
+  }
+  const categories = val["categories"];
+  if (!Array.isArray(categories) || !categories.every(isCategory)) {
+    return false;
+  }
+  const interestTypes = val["interestTypes"];
+  if (!Array.isArray(interestTypes) || !interestTypes.every(isInterestType)) {
+    return false;
+  }
+  const products = val["products"];
+  if (!Array.isArray(products) || !products.every(isProduct)) {
+    return false;
+  }
+  return true;
+}
+
+export function isUser(val: unknown): val is User {
+  if (!isObject(val)) return false;
+  return (
+    typeof val["id"] === "string" &&
+    typeof val["name"] === "string" &&
+    typeof val["age"] === "number" &&
+    typeof val["city"] === "string" &&
+    typeof val["employment"] === "string" &&
+    typeof val["monthlyIncome"] === "number" &&
+    (val["creditScore"] === null || typeof val["creditScore"] === "number") &&
+    typeof val["existingEmi"] === "number" &&
+    typeof val["kyc"] === "string" &&
+    typeof val["maskedPan"] === "string" &&
+    typeof val["customerSinceYears"] === "number"
+  );
+}
+
+export function isUserArray(val: unknown): val is User[] {
+  return Array.isArray(val) && val.every(isUser);
+}

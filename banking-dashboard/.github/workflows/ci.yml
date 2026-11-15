@@ -23,6 +23,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run TypeScript typecheck
+        working-directory: ./banking-dashboard
+        run: npm run typecheck
+
       - name: Run unit and component tests
         run: npm test
 

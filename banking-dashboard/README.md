@@ -108,13 +108,14 @@
 
 | Layer | Technology | Rationale |
 |---|---|---|
+| **Language** | **TypeScript 5 (Strict)** | Strict mode with `noUncheckedIndexedAccess: true`, zero `any` usage, and runtime type-guard validation for API payloads. |
 | **Runtime & UI** | **React 18** | Lightweight component architecture, declarative state management, zero runtime framework overhead. |
-| **Build & Tooling** | **Vite** | Instant Hot Module Replacement (HMR) and optimized Rollup bundling yielding a **60.3 kB gzipped JS bundle**. |
+| **Build & Tooling** | **Vite** | Instant Hot Module Replacement (HMR) and optimized Rollup bundling yielding a **60.8 kB gzipped JS bundle**. |
 | **Styling** | **Pure CSS Variables** | Zero CSS-in-JS runtime tax; native CSS Grid and Flexbox; responsive typography using `clamp()`. |
 | **Charts** | **Handcrafted SVG** | Zero heavy chart libraries (saves >150 kB); 100% accessible with semantic labels and text alternatives. |
 | **Routing / State** | **Custom URL State** | Pure functional parsing and serialization without bulky third-party router libraries. |
 | **Testing** | **Vitest + JSDOM** | Sub-second unit tests and DOM component testing using `@testing-library/react`. |
-| **CI / CD** | **GitHub Actions** | Automated linting, test suites, and production build verification on Node 20. |
+| **CI / CD** | **GitHub Actions** | Automated typechecking (`tsc --noEmit`), test suites, and production build verification on Node 20. |
 
 ### Architecture Data Flow
 
@@ -256,9 +257,12 @@ The repository features comprehensive automated test coverage spanning mathemati
 - **Integration & Component Tests:**
   - `src/App.test.jsx`: Tests skeleton loading transitions, error boundary retries, category filtering, user switching, loan tri-state regrouping, privacy toggle DOM isolation, and comparison trays.
 
-### Running Tests Locally
+### Running Tests & Typechecks Locally
 
 ```bash
+# Execute TypeScript compiler check (strict mode)
+npm run typecheck
+
 # Execute test suite (Vitest + JSDOM)
 npm test
 
@@ -390,3 +394,4 @@ banking-products-dashboard/
 ## ⚖️ Disclaimer
 
 All data, account balances, PAN numbers, credit scores, and customer profiles presented in this application are **entirely fictional** and generated solely for product demonstration and software engineering portfolio evaluation. Masked PAN numbers and simulated financial profiles do not represent real persons or institutions. Nothing contained in this project constitutes financial, investment, legal, or lending advice.
+
