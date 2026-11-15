@@ -115,3 +115,4 @@ export function useTranslation() {
     t: (key: string, params?: Record<string, string | number>) => t(key, params),
   };
 }
+

@@ -61,3 +61,4 @@ export const IneligibleFixedLoan: Story = {
     },
   },
 };
+

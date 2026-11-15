@@ -29,3 +29,4 @@ test.describe("Command Palette (Ctrl+K)", () => {
     await expect(input).not.toBeVisible();
   });
 });
+

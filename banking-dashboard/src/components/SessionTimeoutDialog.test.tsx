@@ -74,3 +74,4 @@ describe("SessionTimeoutDialog Component", () => {
     expect(onLogout).toHaveBeenCalledTimes(1);
   });
 });
+

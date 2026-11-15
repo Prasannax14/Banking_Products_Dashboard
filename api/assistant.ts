@@ -11,3 +11,4 @@ export default async function handler(
   }
   sendJson(res, 405, { error: "Method not allowed" });
 }
+

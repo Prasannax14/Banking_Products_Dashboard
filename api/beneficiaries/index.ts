@@ -15,3 +15,4 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
   sendJson(res, 405, { error: "Method not allowed" });
 }
+

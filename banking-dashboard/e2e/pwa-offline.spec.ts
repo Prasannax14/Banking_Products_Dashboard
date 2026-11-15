@@ -18,3 +18,4 @@ test.describe("Progressive Web App & Manifest", () => {
     expect(manifest.background_color).toBe("#051322");
   });
 });
+

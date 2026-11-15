@@ -52,3 +52,4 @@ describe("Sentry PII Sanitizer", () => {
     expect(sanitized.breadcrumbs[0]?.message).toContain("[REDACTED_PHONE]");
   });
 });
+

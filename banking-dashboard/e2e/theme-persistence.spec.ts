@@ -24,3 +24,4 @@ test.describe("Theme Persistence", () => {
     await expect(html).toHaveAttribute("data-theme", "dark");
   });
 });
+

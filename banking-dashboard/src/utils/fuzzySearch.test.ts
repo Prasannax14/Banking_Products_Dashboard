@@ -40,3 +40,4 @@ describe("fuzzySearch utility", () => {
     ).toBe(false);
   });
 });
+

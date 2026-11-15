@@ -30,3 +30,4 @@ export function matchesCommandItem(
   const fullText = `${title} ${category} ${keywords || ""}`;
   return fuzzyMatch(pattern, fullText);
 }
+

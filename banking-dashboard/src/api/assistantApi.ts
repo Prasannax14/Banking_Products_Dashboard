@@ -22,3 +22,4 @@ export async function askAssistant(message: string): Promise<AssistantResponse> 
 
   return (await res.json()) as AssistantResponse;
 }
+

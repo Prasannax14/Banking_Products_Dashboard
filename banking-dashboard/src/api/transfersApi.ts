@@ -101,3 +101,4 @@ export async function submitTransfer(data: {
 
   return (await res.json()) as { transfer: FundTransfer; updatedBalance: number };
 }
+

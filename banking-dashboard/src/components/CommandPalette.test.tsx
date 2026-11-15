@@ -178,3 +178,4 @@ describe("CommandPalette Component", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+

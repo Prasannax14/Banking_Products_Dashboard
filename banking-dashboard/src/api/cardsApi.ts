@@ -47,3 +47,4 @@ export async function updateCardSettings(
 
   return (await res.json()) as CardSettings;
 }
+

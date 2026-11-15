@@ -49,3 +49,4 @@ describe("Health Endpoint", () => {
     expect(typeof data.timestamp).toBe("string");
   });
 });
+
