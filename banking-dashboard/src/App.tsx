@@ -53,6 +53,7 @@ import TransactionsSection from "./components/TransactionsSection.js";
 import TransferModal from "./components/TransferModal.js";
 import CommandPalette from "./components/CommandPalette.js";
 import StaffView from "./components/StaffView.js";
+import AssistantChat from "./components/AssistantChat.js";
 import { useTranslation, type SupportedLanguage } from "./i18n/index.js";
 
 export default function App(): JSX.Element {
@@ -796,6 +797,8 @@ export default function App(): JSX.Element {
             .catch(() => {});
         }}
       />
+
+      {selectedUser && <AssistantChat user={selectedUser} />}
     </>
   );
 }

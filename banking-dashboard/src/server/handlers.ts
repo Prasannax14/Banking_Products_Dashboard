@@ -16,6 +16,11 @@ import {
   generateReferenceNumber,
 } from "../utils/transferValidation.js";
 import {
+  checkAssistantRateLimit,
+  sanitizeUserQuery,
+  getAssistantResponse,
+} from "./assistant.js";
+import {
   getUserById,
   getAllUsers,
   getProducts,
@@ -734,6 +739,62 @@ export async function handleAdvanceApplication(
 }
 
 /**
+ * POST /api/assistant
+ * "Ask Prasanna" AI Assistant endpoint with session context, prompt sanitization,
+ * rate limiting (10 queries/hr), and offline fallback.
+ */
+export async function handlePostAssistant(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  const rateCheck = checkAssistantRateLimit(auth.userId);
+  if (!rateCheck.allowed) {
+    sendJson(
+      res,
+      429,
+      {
+        error: "Rate limit reached: Maximum 10 messages per hour. Please try again later.",
+      },
+      { "Retry-After": "3600" }
+    );
+    return;
+  }
+
+  const body = (await readBody(req)) as { message?: unknown } | null;
+  const validation = sanitizeUserQuery(body?.message);
+
+  if (!validation.isValid) {
+    sendJson(res, 400, { error: validation.error || "Invalid message" });
+    return;
+  }
+
+  const user = await getUserById(auth.userId);
+  if (!user) {
+    sendJson(res, 404, { error: "Session user not found" });
+    return;
+  }
+
+  const productsResp = await getProducts();
+  const response = await getAssistantResponse(
+    validation.sanitized,
+    user,
+    productsResp.products
+  );
+
+  sendJson(res, 200, {
+    reply: response.reply,
+    isFallback: response.isFallback,
+    remainingQueries: rateCheck.remaining,
+  });
+}
+
+/**
  * Central API dispatcher for Vite middleware and serverless routes.
  */
 export async function handleApiRequest(
@@ -862,6 +923,15 @@ export async function handleApiRequest(
   if (cleanPath === "/api/applications/advance") {
     if (method === "POST") {
       await handleAdvanceApplication(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/assistant") {
+    if (method === "POST") {
+      await handlePostAssistant(req, res);
       return true;
     }
     sendJson(res, 405, { error: "Method not allowed" });

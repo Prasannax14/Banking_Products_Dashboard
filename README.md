@@ -169,6 +169,27 @@
       - Configured via `vite-plugin-pwa` with manifest (`name: "Prasanna Banking Dashboard"`, `short_name: "Prasanna"`, `theme_color: "#0A2540"`, `background_color: "#051322"`).
       - Workbox service worker caching strategy: Cache-First for web fonts and static SVGs/icons, Stale-While-Revalidate for application assets, and strict `NetworkOnly` with `navigateFallbackDenylist: [/^/api/]` ensuring `/api/*` endpoints are never cached.
 
+11. **"Ask Prasanna" AI Financial Assistant (Phase 17):**
+    - **Anthropic Claude Integration (Zero SDK):**
+      - Direct `fetch` integration with Anthropic Messages API (`claude-3-5-sonnet-20241022`) using standard HTTP headers (`x-api-key`, `anthropic-version: 2023-06-01`).
+      - Persona: Senior Prasanna Financial Advisor with strict boundaries: strictly assists on user financial data, forbids legal/tax advice, prohibits speculating on unverified data, and maintains privacy.
+    - **Server-Side Financial Context Injection (`assistant.ts`):**
+      - Client-provided context is never trusted; context is constructed server-side directly from verified session database records.
+      - Injects liquid balances, fixed deposits, credit card limits/usage, active loan accounts, upcoming prioritized dues, and automated pre-qualification eligibility matrices.
+      - Complete cross-tenant data isolation: guaranteed zero leakage or references to other customers.
+    - **Enterprise Prompt Sanitization & Rate Limiting:**
+      - Rejects payloads exceeding 800 characters and blocks common prompt injection patterns (*"ignore previous instructions"*, *"system prompt"*, *"show other users"*).
+      - Strict hourly rate limiting: maximum 10 messages per hour per session, returning HTTP 429 with `Retry-After`.
+    - **Intelligent Local Fallback Engine:**
+      - If `ANTHROPIC_API_KEY` is not set, dynamically evaluates keyword intents against the user's exact financial context (dues breakdown, specific loan eligibility with FOIR fixes, credit score advancement strategies, and liquidity summaries).
+      - Clear visual status banner: `"Demo mode: AI key not configured; responses generated locally"`.
+    - **Floating Accessible Chat Drawer (`AssistantChat.tsx`):**
+      - Floating launcher button at bottom-right with pulsating status indicator.
+      - Collapsible dialog (`role="dialog"`, `aria-modal="true"`) with focus management and `Escape` key dismissal.
+      - Pre-canned quick questions chips (*"What are my dues this month?"*, *"Am I eligible for a home loan?"*, *"How can I improve my credit score?"*, *"What is my total account balance?"*).
+      - Realistic typing bounce animation and live character counter (`0/800`).
+      - Regulatory disclaimer footer: *"AI responses are illustrative. Not financial, tax or legal advice."*
+
 6. **Loan EMI Calculator & Rate Shock Analysis:**
    - Pure reducing-balance mathematical formula: $P \times r \times \frac{(1+r)^n}{(1+r)^n - 1}$.
    - Live interactive sliders for loan principal and tenure with formatted INR outputs (`aria-valuetext`).
