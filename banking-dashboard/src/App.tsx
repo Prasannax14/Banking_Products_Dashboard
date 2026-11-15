@@ -47,6 +47,8 @@ import MastheadAlertBell from "./components/MastheadAlertBell.js";
 import TransactionsSection from "./components/TransactionsSection.js";
 import CommandPalette from "./components/CommandPalette.js";
 import SessionTimeoutDialog from "./components/SessionTimeoutDialog.js";
+import QuickSidebar from "./components/QuickSidebar.js";
+import Footer from "./components/Footer.js";
 import { useSessionTimeout } from "./utils/useSessionTimeout.js";
 import { useTranslation, type SupportedLanguage } from "./i18n/index.js";
 import { IconSearch, IconSun, IconMoon } from "./components/icons.js";
@@ -663,60 +665,82 @@ export default function App(): JSX.Element {
                   />
                 )}
 
-                <div className="controls">
-                  <CategoryTabs
-                    categories={data.categories}
-                    counts={counts}
-                    active={category}
-                    onChange={(cat) => {
-                      setCategory(cat);
-                      setEligibleOnly(false);
+                <div className="dashboard-content-layout">
+                  <div className="dashboard-main-column">
+                    <div className="controls">
+                      <CategoryTabs
+                        categories={data.categories}
+                        counts={counts}
+                        active={category}
+                        onChange={(cat) => {
+                          setCategory(cat);
+                          setEligibleOnly(false);
+                        }}
+                      />
+                      <div className="controls-actions">
+                        <SearchBox value={query} onChange={setQuery} />
+                        <SortSelect value={sort} onChange={setSort} />
+                      </div>
+                    </div>
+
+                    {category === "loan" && (
+                      <InterestTypeFilter
+                        types={data.interestTypes}
+                        counts={interestCounts}
+                        active={interest}
+                        onChange={setInterest}
+                        userName={selectedUser?.name}
+                        eligibleOnly={eligibleOnly}
+                        onToggleEligibleOnly={setEligibleOnly}
+                      />
+                    )}
+
+                    {category === "all" && (
+                      <RecommendedRow
+                        recommendations={recommendations}
+                        products={enrichedProducts}
+                        userName={selectedUser?.name}
+                        onSelectProduct={setSelected}
+                        categoryLabels={categoryLabels}
+                      />
+                    )}
+
+                    <p className="result-count" aria-live="polite">
+                      {sortedVisible.length} {sortedVisible.length === 1 ? "product" : "products"}
+                    </p>
+                    <ProductGrid
+                      products={sortedVisible}
+                      categoryLabels={categoryLabels}
+                      interestTypes={interestTypes}
+                      onAction={handleCardAction}
+                      onReset={reset}
+                      eligibilityMap={eligibilityMap}
+                      isLoanTab={category === "loan"}
+                      comparedIds={comparedIds}
+                      onToggleCompare={handleToggleCompare}
+                      sortMode={sort}
+                      frozenCardIds={cardSettings?.isFrozen ? ["cc-001"] : []}
+                    />
+                  </div>
+
+                  <QuickSidebar
+                    dues={dues}
+                    onPayNow={handlePayNow}
+                    onOpenTransfer={() => {
+                      setTransferInitialDue(null);
+                      setTransferModalOpen(true);
+                    }}
+                    onApplyLoan={() => {
+                      setCategory("loan");
+                      const gridEl = document.querySelector(".product-grid, .loan-group");
+                      if (gridEl) gridEl.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    onViewStatement={() => {
+                      const stmtEl = document.getElementById("transactions-section");
+                      if (stmtEl) stmtEl.scrollIntoView({ behavior: "smooth" });
                     }}
                   />
-                  <div className="controls-actions">
-                    <SearchBox value={query} onChange={setQuery} />
-                    <SortSelect value={sort} onChange={setSort} />
-                  </div>
                 </div>
-
-                {category === "loan" && (
-                  <InterestTypeFilter
-                    types={data.interestTypes}
-                    counts={interestCounts}
-                    active={interest}
-                    onChange={setInterest}
-                    userName={selectedUser?.name}
-                    eligibleOnly={eligibleOnly}
-                    onToggleEligibleOnly={setEligibleOnly}
-                  />
-                )}
-
-                {category === "all" && (
-                  <RecommendedRow
-                    recommendations={recommendations}
-                    products={enrichedProducts}
-                    userName={selectedUser?.name}
-                    onSelectProduct={setSelected}
-                    categoryLabels={categoryLabels}
-                  />
-                )}
-
-                <p className="result-count" aria-live="polite">
-                  {sortedVisible.length} {sortedVisible.length === 1 ? "product" : "products"}
-                </p>
-                <ProductGrid
-                  products={sortedVisible}
-                  categoryLabels={categoryLabels}
-                  interestTypes={interestTypes}
-                  onAction={handleCardAction}
-                  onReset={reset}
-                  eligibilityMap={eligibilityMap}
-                  isLoanTab={category === "loan"}
-                  comparedIds={comparedIds}
-                  onToggleCompare={handleToggleCompare}
-                  sortMode={sort}
-                  frozenCardIds={cardSettings?.isFrozen ? ["cc-001"] : []}
-                />
 
                 {selectedUser && transactions.length > 0 && (
                   <TransactionsSection
@@ -730,6 +754,8 @@ export default function App(): JSX.Element {
           </>
         )}
       </main>
+
+      <Footer />
 
       <Suspense fallback={null}>
         <ProductDetails
