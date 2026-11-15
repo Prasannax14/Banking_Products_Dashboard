@@ -117,6 +117,12 @@
         "minLoanAmount": 500000,
         "allowedEmployment": null
       },
+      "requiredDocuments": [
+        "Last 3 months payslips",
+        "Form 16 / ITR (2 years)",
+        "Bank statement (6 months)",
+        "Property sale agreement"
+      ],
       "ctaLabel": "Apply"
     },
     {
@@ -144,6 +150,11 @@
         "minLoanAmount": 50000,
         "allowedEmployment": null
       },
+      "requiredDocuments": [
+        "Last 3 months payslips",
+        "Bank statement (3 months)",
+        "Identity and address proof"
+      ],
       "ctaLabel": "Apply"
     },
     {
@@ -173,6 +184,11 @@
         "minLoanAmount": 100000,
         "allowedEmployment": null
       },
+      "requiredDocuments": [
+        "Last 3 months payslips",
+        "Vehicle proforma invoice",
+        "Bank statement (6 months)"
+      ],
       "ctaLabel": "Apply"
     },
     {
@@ -200,6 +216,12 @@
         "minLoanAmount": 1000000,
         "allowedEmployment": null
       },
+      "requiredDocuments": [
+        "Last 3 months payslips",
+        "Form 16 / ITR (2 years)",
+        "Bank statement (6 months)",
+        "Property title documents"
+      ],
       "ctaLabel": "Apply"
     },
     {
@@ -230,6 +252,12 @@
         "allowedEmployment": null,
         "note": "Co-applicant assumed; income, credit score and repayment-burden checks are skipped."
       },
+      "requiredDocuments": [
+        "Admission confirmation letter",
+        "Course fee structure",
+        "Co-applicant salary slips",
+        "Bank statement (6 months)"
+      ],
       "ctaLabel": "Apply"
     },
 

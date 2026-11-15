@@ -108,6 +108,29 @@ export interface ProductRecommendation {
   reason: string;
 }
 
+export type ApplicationStatus = "Submitted" | "Under review" | "Approved" | "Rejected";
+
+export interface LoanApplication {
+  id: string;
+  idempotencyKey: string;
+  userId: string;
+  productId: string;
+  productName: string;
+  amount: number;
+  tenureMonths: number;
+  purpose?: string;
+  employerName?: string;
+  indicativeRate: number;
+  estimatedEmi: number;
+  status: ApplicationStatus;
+  step: number;
+  submittedAt: string;
+  updatedAt: string;
+  uploadedDocuments?: string[];
+  rejectionReason?: string;
+  sanctionedAccountNumber?: string;
+}
+
 /* =========================================================================
    Runtime Type Guards (Unknown narrowing, zero `any`)
    ========================================================================= */
@@ -198,4 +221,26 @@ export function isUser(val: unknown): val is User {
 
 export function isUserArray(val: unknown): val is User[] {
   return Array.isArray(val) && val.every(isUser);
+}
+
+export function isLoanApplication(val: unknown): val is LoanApplication {
+  if (!isObject(val)) return false;
+  return (
+    typeof val["id"] === "string" &&
+    typeof val["idempotencyKey"] === "string" &&
+    typeof val["userId"] === "string" &&
+    typeof val["productId"] === "string" &&
+    typeof val["amount"] === "number" &&
+    typeof val["tenureMonths"] === "number" &&
+    typeof val["indicativeRate"] === "number" &&
+    typeof val["estimatedEmi"] === "number" &&
+    typeof val["status"] === "string" &&
+    typeof val["step"] === "number" &&
+    typeof val["submittedAt"] === "string" &&
+    typeof val["updatedAt"] === "string"
+  );
+}
+
+export function isLoanApplicationArray(val: unknown): val is LoanApplication[] {
+  return Array.isArray(val) && val.every(isLoanApplication);
 }

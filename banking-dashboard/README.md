@@ -76,7 +76,18 @@
    - Dedicated domain type definitions in `src/domain/types.ts`.
    - Hand-written runtime type guards (`isUser`, `isProduct`, `isProductsResponse`, etc.) validate all inbound network responses before reaching components.
 
-4. **Loan EMI Calculator & Rate Shock Analysis:**
+4. **Loan Application Flow & Status Tracker:**
+   - **4-Step Wizard Modal (`LoanApplicationModal.tsx`):**
+     1. *Loan Terms:* Principal and tenure sliders bounded by pre-approved limits, with live reducing-balance monthly EMI output.
+     2. *Profile & Purpose:* Pre-fills verified applicant name, PAN, monthly income, and existing obligations; captures loan purpose and employer name.
+     3. *Documents Checklist:* Validates requirements from `product.requiredDocuments` (payslips, tax forms, bank statements, title deeds) with interactive mock file upload showing file size and verification badge.
+     4. *Review & Submit:* Summary table, declaration checkbox, and idempotent submission with focus trapping and dirty-state discard protection (`role="alertdialog"`).
+   - **Server-Side Underwriting Gatekeeper (`POST /api/applications`):** Client eligibility is never trusted. The server re-evaluates credit score, FOIR debt ratios, and income multiples against server data; rejects unqualified applications with HTTP 422 and actionable remediation.
+   - **Idempotency & Rate Limiting:** Enforces `Idempotency-Key` headers to guarantee zero duplicate submissions upon network retries, with 30 writes/min rate limiting.
+   - **Real-Time Status Tracker (`ApplicationTracker.tsx`):** Accessible vertical status stepper (`Submitted` $\rightarrow$ `Under review` $\rightarrow$ `Approved` / `Rejected`) with live timestamps, audit logs, and an interactive **"Fast-forward application ⏩"** control for evaluator demonstration.
+   - **Portfolio Activation:** Sanctioned applications issue a sanctioned loan account number (e.g. `LN-XXXX-XXXX`), display a celebration banner, and immediately activate the loan product in user holdings.
+
+5. **Loan EMI Calculator & Rate Shock Analysis:**
    - Pure reducing-balance mathematical formula: $P \times r \times \frac{(1+r)^n}{(1+r)^n - 1}$.
    - Live interactive sliders for loan principal and tenure with formatted INR outputs (`aria-valuetext`).
    - **Floating Rate Shock Slider:** Allows borrowers to model rate increases from +0.00% to +3.00% in 0.25% increments, calculating the immediate monthly EMI increase and total excess interest paid over the loan term.

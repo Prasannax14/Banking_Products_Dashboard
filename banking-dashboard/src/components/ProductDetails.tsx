@@ -8,6 +8,7 @@ export interface ProductDetailsProps {
   categoryLabel?: string;
   interestType?: InterestType | null;
   onClose: () => void;
+  onApply?: (product: Product) => void;
   eligibility?: EligibilityResult | null;
   userName?: string;
 }
@@ -18,6 +19,7 @@ export default function ProductDetails({
   categoryLabel,
   interestType,
   onClose,
+  onApply,
   eligibility,
   userName,
 }: ProductDetailsProps): JSX.Element | null {
@@ -156,6 +158,18 @@ export default function ProductDetails({
           <button type="button" className="cta cta-secondary" onClick={() => ref.current?.close()}>
             Close
           </button>
+          {isLoan && eligibility?.result === "eligible" && onApply && (
+            <button
+              type="button"
+              className="cta cta-primary"
+              onClick={() => {
+                ref.current?.close();
+                onApply(product);
+              }}
+            >
+              Apply for loan
+            </button>
+          )}
         </div>
       </div>
     </dialog>

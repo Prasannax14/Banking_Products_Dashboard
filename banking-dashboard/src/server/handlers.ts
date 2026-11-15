@@ -6,12 +6,19 @@ import {
   serializeClearCookie,
 } from "./session.js";
 import { checkRateLimit } from "./rateLimit.js";
+import { checkLoanEligibility } from "../utils/loanEligibility.js";
+import { calculateEmi } from "../utils/emi.js";
+import type { LoanApplication } from "../domain/types.js";
 import {
   getUserById,
   getAllUsers,
   getProducts,
   getSummary,
   resetUserToSeed,
+  getApplications,
+  getApplicationByIdempotencyKey,
+  saveApplication,
+  advanceApplication,
 } from "./db.js";
 
 export interface RequestLike extends IncomingMessage {
@@ -282,6 +289,200 @@ export async function handlePostReset(
 }
 
 /**
+ * GET /api/applications
+ * Returns active applications for the session user.
+ */
+export async function handleGetApplications(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  const applications = await getApplications(auth.userId);
+  sendJson(res, 200, applications);
+}
+
+/**
+ * POST /api/applications
+ * Server-side underwriting and application creation.
+ * Idempotent via Idempotency-Key header.
+ */
+export async function handlePostApplications(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  // Rate limiting per session
+  const rateLimit = checkRateLimit(`apply:${auth.userId}`, 30);
+  if (!rateLimit.allowed) {
+    sendJson(
+      res,
+      429,
+      { error: "Too many write requests. Please try again later." },
+      { "Retry-After": String(rateLimit.retryAfter ?? 60) }
+    );
+    return;
+  }
+
+  const idempotencyKey = (
+    req.headers["idempotency-key"] ||
+    req.headers["x-idempotency-key"] ||
+    ""
+  ).toString().trim();
+
+  // Check idempotency cache
+  if (idempotencyKey) {
+    const existing = await getApplicationByIdempotencyKey(idempotencyKey, auth.userId);
+    if (existing) {
+      sendJson(res, 200, { ok: true, application: existing, idempotent: true });
+      return;
+    }
+  }
+
+  const body = (await readBody(req)) as {
+    productId?: string;
+    amount?: number;
+    tenureMonths?: number;
+    purpose?: string;
+    employerName?: string;
+    uploadedDocuments?: string[];
+  } | null;
+
+  if (!body || !body.productId || typeof body.amount !== "number" || typeof body.tenureMonths !== "number") {
+    sendJson(res, 400, {
+      error: "Missing required fields: productId, amount, and tenureMonths are required.",
+    });
+    return;
+  }
+
+  const user = await getUserById(auth.userId);
+  if (!user) {
+    sendJson(res, 401, { error: "User profile not found" });
+    return;
+  }
+
+  const productsCatalog = await getProducts();
+  const product = productsCatalog.products.find((p) => p.id === body.productId);
+  if (!product || product.category !== "loan") {
+    sendJson(res, 400, { error: "Selected product is not an applicable loan." });
+    return;
+  }
+
+  // Strict server-side eligibility check
+  const eligibility = checkLoanEligibility(user, product);
+  if (eligibility.result !== "eligible") {
+    const failingCheck = eligibility.checks.find((c) => !c.pass);
+    sendJson(res, 422, {
+      error: "Server-side eligibility check failed: Not qualified for this loan.",
+      result: eligibility.result,
+      reason: failingCheck?.detail || "Eligibility requirements not met.",
+      failingCheck,
+    });
+    return;
+  }
+
+  const minAmount = product.eligibility?.minLoanAmount ?? 50000;
+  if (body.amount < minAmount) {
+    sendJson(res, 422, {
+      error: `Requested amount Rs ${body.amount} is below product minimum of Rs ${minAmount}.`,
+      minAmount,
+    });
+    return;
+  }
+
+  const maxAmount = eligibility.maxAmount ?? 0;
+  if (body.amount > maxAmount) {
+    sendJson(res, 422, {
+      error: `Requested amount Rs ${body.amount} exceeds pre-approved limit of Rs ${maxAmount}.`,
+      maxAmount,
+    });
+    return;
+  }
+
+  const maxTenure = product.eligibility?.tenureMonths ?? 240;
+  if (body.tenureMonths > maxTenure || body.tenureMonths < 12) {
+    sendJson(res, 422, {
+      error: `Requested tenure ${body.tenureMonths}m is outside allowed range (12m - ${maxTenure}m).`,
+      maxTenure,
+    });
+    return;
+  }
+
+  const rate = eligibility.indicativeRate ?? 8.0;
+  const emiCalc = calculateEmi(body.amount, rate, body.tenureMonths);
+
+  const now = new Date();
+  const yyyymmdd = now.toISOString().slice(0, 10).replace(/-/g, "");
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000).toString(16).toUpperCase();
+  const appId = `app-${yyyymmdd}-${randomSuffix}`;
+
+  const application: LoanApplication = {
+    id: appId,
+    idempotencyKey: idempotencyKey || `auto-${Date.now()}-${randomSuffix}`,
+    userId: user.id,
+    productId: product.id,
+    productName: product.name,
+    amount: body.amount,
+    tenureMonths: body.tenureMonths,
+    purpose: body.purpose?.trim(),
+    employerName: body.employerName?.trim(),
+    indicativeRate: rate,
+    estimatedEmi: emiCalc.emi,
+    status: "Submitted",
+    step: 1,
+    submittedAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+    uploadedDocuments: body.uploadedDocuments || [],
+  };
+
+  await saveApplication(application);
+  sendJson(res, 201, { ok: true, application });
+}
+
+/**
+ * POST /api/applications/advance
+ * Fast-forwards an application through review and approval lifecycle.
+ */
+export async function handleAdvanceApplication(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  const body = (await readBody(req)) as { applicationId?: string } | null;
+  const appId = body?.applicationId?.trim();
+  if (!appId) {
+    sendJson(res, 400, { error: "applicationId is required" });
+    return;
+  }
+
+  try {
+    const result = await advanceApplication(appId, auth.userId);
+    sendJson(res, 200, {
+      ok: true,
+      application: result.application,
+      user: result.user,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Error advancing application";
+    sendJson(res, 404, { error: msg });
+  }
+}
+
+/**
  * Central API dispatcher for Vite middleware and serverless routes.
  */
 export async function handleApiRequest(
@@ -353,6 +554,28 @@ export async function handleApiRequest(
   if (cleanPath === "/api/reset") {
     if (method === "POST") {
       await handlePostReset(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/applications/advance") {
+    if (method === "POST") {
+      await handleAdvanceApplication(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/applications") {
+    if (method === "GET") {
+      await handleGetApplications(req, res);
+      return true;
+    }
+    if (method === "POST") {
+      await handlePostApplications(req, res);
       return true;
     }
     sendJson(res, 405, { error: "Method not allowed" });

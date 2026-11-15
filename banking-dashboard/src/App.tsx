@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type JSX } from "react";
 import { fetchProducts } from "./api/productsApi.js";
 import { fetchUsers, fetchSession, loginUser } from "./api/usersApi.js";
+import { fetchApplications, advanceLoanApplication } from "./api/applicationsApi.js";
 import { checkLoanEligibility } from "./utils/loanEligibility.js";
 import { recommendProducts, type RecommendedProducts } from "./utils/recommend.js";
 import {
@@ -15,6 +16,7 @@ import type {
   ProductsResponse,
   InterestType,
   EligibilityResult,
+  LoanApplication,
 } from "./domain/types.js";
 import CategoryTabs from "./components/CategoryTabs.js";
 import SearchBox from "./components/SearchBox.js";
@@ -32,6 +34,8 @@ import SkeletonCard from "./components/SkeletonCard.js";
 import SkeletonInfoBar from "./components/SkeletonInfoBar.js";
 import Logo from "./components/Logo.js";
 import UserSwitcher from "./components/UserSwitcher.js";
+import LoanApplicationModal from "./components/LoanApplicationModal.js";
+import ApplicationTracker from "./components/ApplicationTracker.js";
 
 export default function App(): JSX.Element {
   const [data, setData] = useState<ProductsResponse | null>(null);
@@ -48,8 +52,10 @@ export default function App(): JSX.Element {
   const [compareModalOpen, setCompareModalOpen] = useState<boolean>(false);
   const [infoOpen, setInfoOpen] = useState<boolean>(false);
   const [isInitialized, setIsInitialized] = useState<boolean>(false);
+  const [applications, setApplications] = useState<LoanApplication[]>([]);
+  const [applyingProduct, setApplyingProduct] = useState<Product | null>(null);
 
-  // Load products, users and active session, then initialize state from URL
+  // Load products, users, active session and applications, then initialize state from URL
   const loadData = () => {
     setLoadError(null);
     setData(null);
@@ -58,10 +64,12 @@ export default function App(): JSX.Element {
       fetchProducts(),
       fetchUsers(),
       fetchSession().catch(() => ({ authenticated: false, user: null })),
+      fetchApplications().catch(() => []),
     ])
-      .then(([productData, userData, sessionData]) => {
+      .then(([productData, userData, sessionData, initialApps]) => {
         setData(productData);
         setUsers(userData);
+        setApplications(initialApps);
 
         // Parse initial URL state against validated data
         const initial = parseUrlState(window.location.search, {
@@ -107,10 +115,26 @@ export default function App(): JSX.Element {
     loginUser(newUser.id)
       .then((res) => {
         setSelectedUser(res.user || newUser);
+        fetchApplications().then(setApplications).catch(() => {});
       })
       .catch(() => {
         setSelectedUser(newUser);
       });
+  };
+
+  const handleAdvanceApplication = async (appId: string) => {
+    try {
+      const res = await advanceLoanApplication(appId);
+      setApplications((prev) =>
+        prev.map((a) => (a.id === res.application.id ? res.application : a))
+      );
+      if (res.user) {
+        setSelectedUser(res.user);
+        setUsers((prev) => prev.map((u) => (u.id === res.user?.id ? res.user! : u)));
+      }
+    } catch (err) {
+      console.error("Failed to advance application status:", err);
+    }
   };
 
   useEffect(() => {
@@ -287,6 +311,16 @@ export default function App(): JSX.Element {
     });
   };
 
+  // Card action router: directly launches application wizard for eligible loans
+  const handleCardAction = (product: Product) => {
+    const elig = eligibilityMap[product.id];
+    if (product.category === "loan" && elig?.result === "eligible") {
+      setApplyingProduct(product);
+    } else {
+      setSelected(product);
+    }
+  };
+
   // Products currently in compare tray
   const comparedProducts = useMemo<Product[]>(() => {
     return enrichedProducts.filter((p) => comparedIds.includes(p.id));
@@ -381,6 +415,13 @@ export default function App(): JSX.Element {
 
         {data && (
           <>
+            {applications.length > 0 && (
+              <ApplicationTracker
+                applications={applications}
+                onAdvance={handleAdvanceApplication}
+              />
+            )}
+
             <div className="controls">
               <CategoryTabs
                 categories={data.categories}
@@ -426,7 +467,7 @@ export default function App(): JSX.Element {
               products={sortedVisible}
               categoryLabels={categoryLabels}
               interestTypes={interestTypes}
-              onAction={setSelected}
+              onAction={handleCardAction}
               onReset={reset}
               eligibilityMap={eligibilityMap}
               isLoanTab={category === "loan"}
@@ -443,9 +484,27 @@ export default function App(): JSX.Element {
         categoryLabel={selected ? categoryLabels[selected.category] : undefined}
         interestType={selected?.interestType ? interestTypes[selected.interestType] : undefined}
         onClose={() => setSelected(null)}
+        onApply={(prod) => {
+          setSelected(null);
+          setApplyingProduct(prod);
+        }}
         eligibility={selectedEligibility}
         userName={selectedUser?.name}
       />
+
+      {applyingProduct && selectedUser && (
+        <LoanApplicationModal
+          product={applyingProduct}
+          user={selectedUser}
+          eligibility={eligibilityMap[applyingProduct.id]!}
+          isOpen={Boolean(applyingProduct)}
+          onClose={() => setApplyingProduct(null)}
+          onSuccess={(newApp) => {
+            setApplications((prev) => [newApp, ...prev.filter((a) => a.id !== newApp.id)]);
+            setApplyingProduct(null);
+          }}
+        />
+      )}
 
       <CompareTray
         selectedProducts={comparedProducts}

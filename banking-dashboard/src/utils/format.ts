@@ -23,6 +23,8 @@ export function formatINR(amount: number): string {
   return "₹" + (rounded < 0 ? "-" : "") + result;
 }
 
+export const formatInr = formatINR;
+
 /**
  * Format a percentage with up to 2 decimal places, trimming trailing zeros.
  * Example: 7.9 -> "7.90%", 8.5 -> "8.50%"

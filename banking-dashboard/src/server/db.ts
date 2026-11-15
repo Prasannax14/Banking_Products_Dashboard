@@ -1,5 +1,11 @@
 import { Pool } from "@neondatabase/serverless";
-import type { User, ProductsResponse, Account, Product } from "../domain/types.js";
+import type {
+  User,
+  ProductsResponse,
+  Account,
+  Product,
+  LoanApplication,
+} from "../domain/types.js";
 import {
   getSeedUsers,
   getSeedProducts,
@@ -39,25 +45,8 @@ interface InMemoryStore {
   transactions: Map<string, StoredTransaction[]>;
   beneficiaries: Map<string, StoredBeneficiary[]>;
   cardSettings: Map<string, StoredCardSettings>;
-  applications: Map<string, StoredApplication[]>;
+  applications: Map<string, LoanApplication[]>;
   products: ProductsResponse;
-}
-
-export interface StoredApplication {
-  id: string;
-  idempotencyKey: string;
-  userId: string;
-  productId: string;
-  amount: number;
-  tenureMonths: number;
-  purpose?: string;
-  indicativeRate: number;
-  estimatedEmi: number;
-  status: "Submitted" | "Under review" | "Approved" | "Rejected";
-  step: number;
-  employerName?: string;
-  submittedAt: string;
-  updatedAt: string;
 }
 
 function initInMemoryStore(): InMemoryStore {
@@ -70,7 +59,7 @@ function initInMemoryStore(): InMemoryStore {
   const transactions = new Map<string, StoredTransaction[]>();
   const beneficiaries = new Map<string, StoredBeneficiary[]>();
   const cardSettings = new Map<string, StoredCardSettings>();
-  const applications = new Map<string, StoredApplication[]>();
+  const applications = new Map<string, LoanApplication[]>();
 
   for (const u of seedUsers) {
     users.set(u.id, JSON.parse(JSON.stringify(u)));
@@ -317,4 +306,140 @@ export async function updateCardSettings(
   };
   store.cardSettings.set(userId, updated);
   return updated;
+}
+
+/* =========================================================================
+   Loan Applications Store & State Machine
+   ========================================================================= */
+
+export async function getApplications(userId: string): Promise<LoanApplication[]> {
+  if (pool) {
+    try {
+      const res = await pool.query(
+        `SELECT id, idempotency_key as "idempotencyKey", user_id as "userId",
+                product_id as "productId", amount, tenure_months as "tenureMonths",
+                purpose, indicative_rate as "indicativeRate", estimated_emi as "estimatedEmi",
+                status, step, employer_name as "employerName",
+                submitted_at as "submittedAt", updated_at as "updatedAt"
+         FROM applications WHERE user_id = $1 ORDER BY submitted_at DESC`,
+        [userId]
+      );
+      return res.rows as LoanApplication[];
+    } catch (_err) {
+      // Fallback
+    }
+  }
+
+  const list = store.applications.get(userId) || [];
+  return JSON.parse(JSON.stringify(list)) as LoanApplication[];
+}
+
+export async function getApplicationByIdempotencyKey(
+  key: string,
+  userId: string
+): Promise<LoanApplication | null> {
+  if (pool) {
+    try {
+      const res = await pool.query(
+        `SELECT id, idempotency_key as "idempotencyKey", user_id as "userId",
+                product_id as "productId", amount, tenure_months as "tenureMonths",
+                purpose, indicative_rate as "indicativeRate", estimated_emi as "estimatedEmi",
+                status, step, employer_name as "employerName",
+                submitted_at as "submittedAt", updated_at as "updatedAt"
+         FROM applications WHERE idempotency_key = $1 AND user_id = $2`,
+        [key, userId]
+      );
+      if (res.rows.length === 0) return null;
+      return res.rows[0] as LoanApplication;
+    } catch (_err) {
+      // Fallback
+    }
+  }
+
+  const list = store.applications.get(userId) || [];
+  const found = list.find((a) => a.idempotencyKey === key);
+  return found ? JSON.parse(JSON.stringify(found)) : null;
+}
+
+export async function saveApplication(app: LoanApplication): Promise<LoanApplication> {
+  if (pool) {
+    try {
+      await pool.query(
+        `INSERT INTO applications (id, idempotency_key, user_id, product_id, amount, tenure_months, purpose, indicative_rate, estimated_emi, status, step, employer_name, submitted_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+        [
+          app.id,
+          app.idempotencyKey,
+          app.userId,
+          app.productId,
+          app.amount,
+          app.tenureMonths,
+          app.purpose || null,
+          app.indicativeRate,
+          app.estimatedEmi,
+          app.status,
+          app.step,
+          app.employerName || null,
+          app.submittedAt,
+          app.updatedAt,
+        ]
+      );
+      return app;
+    } catch (_err) {
+      // Fallback
+    }
+  }
+
+  const list = store.applications.get(app.userId) || [];
+  list.unshift(JSON.parse(JSON.stringify(app)));
+  store.applications.set(app.userId, list);
+  return app;
+}
+
+export async function advanceApplication(
+  appId: string,
+  userId: string
+): Promise<{ application: LoanApplication; user: User }> {
+  const apps = store.applications.get(userId) || [];
+  const app = apps.find((a) => a.id === appId);
+  if (!app) {
+    throw new Error(`Application ${appId} not found`);
+  }
+
+  const now = new Date().toISOString();
+  if (app.status === "Submitted") {
+    app.status = "Under review";
+    app.step = 2;
+    app.updatedAt = now;
+  } else if (app.status === "Under review") {
+    app.status = "Approved";
+    app.step = 3;
+    app.updatedAt = now;
+    app.sanctionedAccountNumber = `LN-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    // Add "Active" holding for user
+    const userHoldings = store.holdings.get(userId) || {};
+    userHoldings[app.productId] = "Active";
+    store.holdings.set(userId, userHoldings);
+
+    if (pool) {
+      try {
+        await pool.query(
+          `INSERT INTO holdings (user_id, product_id, status)
+           VALUES ($1, $2, 'Active')
+           ON CONFLICT (user_id, product_id) DO UPDATE SET status = 'Active'`,
+          [userId, app.productId]
+        );
+        await pool.query(
+          `UPDATE applications SET status = 'Approved', step = 3, updated_at = $1 WHERE id = $2`,
+          [now, appId]
+        );
+      } catch (_err) {
+        // Fallback
+      }
+    }
+  }
+
+  const updatedUser = (await getUserById(userId))!;
+  return { application: JSON.parse(JSON.stringify(app)), user: updatedUser };
 }

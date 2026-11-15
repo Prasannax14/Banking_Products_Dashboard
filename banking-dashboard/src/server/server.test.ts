@@ -8,7 +8,7 @@ import {
   SESSION_COOKIE_NAME,
 } from "./session.js";
 import { resetRateLimits } from "./rateLimit.js";
-import { resetInMemoryStore } from "./db.js";
+import { resetInMemoryStore, getUserById } from "./db.js";
 import {
   handleGetSession,
   handlePostSession,
@@ -17,6 +17,9 @@ import {
   handleGetProducts,
   handleGetSummary,
   handlePostReset,
+  handleGetApplications,
+  handlePostApplications,
+  handleAdvanceApplication,
   handleApiRequest,
 } from "./handlers.js";
 
@@ -312,6 +315,182 @@ describe("Phase 10: Backend and Session Security", () => {
       const handled = await handleApiRequest(req, res as any);
       expect(handled).toBe(true);
       expect(res.statusCode).toBe(200);
+    });
+  });
+
+  describe("Phase 11: Loan Applications and Lifecycle State Machine", () => {
+    it("submits an eligible loan application (happy path)", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "POST",
+        url: "/api/applications",
+        headers: { cookie, "idempotency-key": "app-test-key-1" },
+        body: {
+          productId: "ln-002",
+          amount: 200000,
+          tenureMonths: 36,
+          purpose: "Asset acquisition",
+          employerName: "Tech Corp",
+          uploadedDocuments: ["Last 3 months payslips"],
+        },
+      });
+      const res = createMockRes();
+      await handlePostApplications(req, res as any);
+
+      expect(res.statusCode).toBe(201);
+      const data = res.getJson();
+      expect(data.ok).toBe(true);
+      expect(data.application.id).toMatch(/^app-\d{8}-[A-F0-9]+$/);
+      expect(data.application.status).toBe("Submitted");
+      expect(data.application.step).toBe(1);
+      expect(data.application.amount).toBe(200000);
+      expect(data.application.estimatedEmi).toBeGreaterThan(0);
+
+      // Verify GET /api/applications returns the submitted application
+      const listReq = createMockReq({ url: "/api/applications", headers: { cookie } });
+      const listRes = createMockRes();
+      await handleGetApplications(listReq, listRes as any);
+      expect(listRes.statusCode).toBe(200);
+      const apps = listRes.getJson();
+      expect(Array.isArray(apps)).toBe(true);
+      expect(apps.length).toBeGreaterThan(0);
+      expect(apps[0].id).toBe(data.application.id);
+    });
+
+    it("rejects application with 422 when server eligibility fails", async () => {
+      // User u-007 (Imran) has KYC Pending, not eligible for loans
+      const cookie = serializeSessionCookie("u-007");
+      const req = createMockReq({
+        method: "POST",
+        url: "/api/applications",
+        headers: { cookie },
+        body: {
+          productId: "ln-002",
+          amount: 100000,
+          tenureMonths: 24,
+        },
+      });
+      const res = createMockRes();
+      await handlePostApplications(req, res as any);
+
+      expect(res.statusCode).toBe(422);
+      const data = res.getJson();
+      expect(data.error).toMatch(/Server-side eligibility check failed/i);
+      expect(data.reason).toMatch(/KYC/i);
+    });
+
+    it("rejects application with 422 when amount exceeds pre-approved limit", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const req = createMockReq({
+        method: "POST",
+        url: "/api/applications",
+        headers: { cookie },
+        body: {
+          productId: "ln-002",
+          amount: 99000000, // 9.9 Crore, exceeds capacity
+          tenureMonths: 36,
+        },
+      });
+      const res = createMockRes();
+      await handlePostApplications(req, res as any);
+
+      expect(res.statusCode).toBe(422);
+      expect(res.getJson().error).toMatch(/exceeds/i);
+    });
+
+    it("enforces idempotency: same Idempotency-Key returns existing application", async () => {
+      const cookie = serializeSessionCookie("u-001");
+      const idemKey = "idempotent-unique-test-key-999";
+
+      // First submission
+      const req1 = createMockReq({
+        method: "POST",
+        url: "/api/applications",
+        headers: { cookie, "idempotency-key": idemKey },
+        body: {
+          productId: "ln-002",
+          amount: 200000,
+          tenureMonths: 24,
+        },
+      });
+      const res1 = createMockRes();
+      await handlePostApplications(req1, res1 as any);
+      expect(res1.statusCode).toBe(201);
+      const app1 = res1.getJson().application;
+
+      // Duplicate submission with same key
+      const req2 = createMockReq({
+        method: "POST",
+        url: "/api/applications",
+        headers: { cookie, "idempotency-key": idemKey },
+        body: {
+          productId: "ln-002",
+          amount: 200000,
+          tenureMonths: 24,
+        },
+      });
+      const res2 = createMockRes();
+      await handlePostApplications(req2, res2 as any);
+      expect(res2.statusCode).toBe(200);
+      const res2Json = res2.getJson();
+      expect(res2Json.idempotent).toBe(true);
+      expect(res2Json.application.id).toBe(app1.id);
+    });
+
+    it("fast-forwards application through lifecycle to Approved and updates user holdings", async () => {
+      const cookie = serializeSessionCookie("u-001");
+
+      // 1. Submit application for ln-002 (Personal Loan)
+      const subReq = createMockReq({
+        method: "POST",
+        url: "/api/applications",
+        headers: { cookie },
+        body: {
+          productId: "ln-002",
+          amount: 200000,
+          tenureMonths: 36,
+        },
+      });
+      const subRes = createMockRes();
+      await handlePostApplications(subReq, subRes as any);
+      expect(subRes.statusCode).toBe(201);
+      const appId = subRes.getJson().application.id;
+
+      // 2. Advance to "Under review"
+      const adv1Req = createMockReq({
+        method: "POST",
+        url: "/api/applications/advance",
+        headers: { cookie },
+        body: { applicationId: appId },
+      });
+      const adv1Res = createMockRes();
+      await handleAdvanceApplication(adv1Req, adv1Res as any);
+      expect(adv1Res.statusCode).toBe(200);
+      expect(adv1Res.getJson().application.status).toBe("Under review");
+      expect(adv1Res.getJson().application.step).toBe(2);
+
+      // Verify holdings NOT yet active for ln-002
+      let user = (await getUserById("u-001"))!;
+      expect(user.holdings?.["ln-002"]).toBeUndefined();
+
+      // 3. Advance to "Approved"
+      const adv2Req = createMockReq({
+        method: "POST",
+        url: "/api/applications/advance",
+        headers: { cookie },
+        body: { applicationId: appId },
+      });
+      const adv2Res = createMockRes();
+      await handleAdvanceApplication(adv2Req, adv2Res as any);
+      expect(adv2Res.statusCode).toBe(200);
+      const adv2Data = adv2Res.getJson();
+      expect(adv2Data.application.status).toBe("Approved");
+      expect(adv2Data.application.step).toBe(3);
+      expect(adv2Data.application.sanctionedAccountNumber).toBeDefined();
+
+      // Verify user holding is now ACTIVE for ln-002!
+      user = (await getUserById("u-001"))!;
+      expect(user.holdings?.["ln-002"]).toBe("Active");
     });
   });
 });
