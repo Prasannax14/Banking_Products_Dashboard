@@ -1,6 +1,15 @@
 import type { JSX, ReactNode } from "react";
 import { formatINR } from "../utils/format.js";
 import type { Product, InterestType, EligibilityResult } from "../domain/types.js";
+import {
+  IconPiggyBank,
+  IconCreditCard,
+  IconHome,
+  IconChart,
+  IconCheckCircle,
+  IconXCircle,
+  IconInfoCircle,
+} from "./icons.js";
 
 export interface ProductCardProps {
   product: Product;
@@ -14,8 +23,6 @@ export interface ProductCardProps {
   isFrozen?: boolean;
 }
 
-// One card renders every product type: the data shape is identical.
-// For loan cards, eligibility is passed and displayed as a badge + summary line.
 export default function ProductCard({
   product,
   categoryLabel,
@@ -29,13 +36,27 @@ export default function ProductCard({
 }: ProductCardProps): JSX.Element {
   const isLoan = product.category === "loan";
   const { name, metrics, ctaLabel } = product;
-
-  // Status and effective CTA
   const status = product.status;
   const isApply = ctaLabel === "Apply";
+  const isActiveHeld = status === "Active";
+  const isPending = status === "Pending";
+
+  // Category Icon & Tints
+  function renderCategoryIcon() {
+    switch (product.category) {
+      case "savings":
+        return <IconPiggyBank size={20} />;
+      case "cards":
+        return <IconCreditCard size={20} />;
+      case "loan":
+        return <IconHome size={20} />;
+      case "wealth":
+      default:
+        return <IconChart size={20} />;
+    }
+  }
 
   // Loan eligibility display
-  let eligBadge: ReactNode = null;
   let eligSummary: ReactNode = null;
   let ctaDisabled = false;
   let ctaDescId: string | null = null;
@@ -44,53 +65,125 @@ export default function ProductCard({
     const { result, maxAmount, indicativeRate, estimatedEmi, checks } = eligibility;
 
     if (result === "already_holds") {
-      eligBadge = (
-        <span className="elig-badge elig-holds">
-          <span className="elig-dot" aria-hidden="true" />
-          {status === "Pending" ? "Pending" : "Active"}
-        </span>
+      eligSummary = (
+        <div className="card-elig-line elig-holds">
+          <IconInfoCircle size={15} className="elig-icon-slate" />
+          <span>{status === "Pending" ? "Application under review" : "Currently held loan product"}</span>
+        </div>
       );
     } else if (result === "eligible") {
-      eligBadge = (
-        <span className="elig-badge elig-ok">
-          <span className="elig-dot" aria-hidden="true" />
-          Eligible
-        </span>
+      eligSummary = (
+        <div className="card-elig-line elig-ok">
+          <IconCheckCircle size={15} className="elig-icon-emerald" />
+          <span>
+            {maxAmount != null && estimatedEmi != null && indicativeRate != null
+              ? `Up to ${formatINR(maxAmount)}, EMI about ${formatINR(estimatedEmi)}/mo at ${indicativeRate.toFixed(2)}% (indicative)`
+              : "Eligible for pre-approved application"}
+          </span>
+        </div>
       );
-      if (maxAmount != null && estimatedEmi != null && indicativeRate != null) {
-        eligSummary = (
-          <p className="elig-summary elig-summary-ok">
-            {"Up to " + formatINR(maxAmount) + ", EMI about " + formatINR(estimatedEmi) + "/month at " + indicativeRate.toFixed(2) + "% (indicative)"}
-          </p>
-        );
-      }
     } else {
       // not_eligible
       const firstFail = checks && checks.find((c) => !c.pass);
       const reasonId = "elig-reason-" + product.id;
       ctaDisabled = true;
       ctaDescId = reasonId;
-      eligBadge = (
-        <span className="elig-badge elig-no">
-          <span className="elig-dot" aria-hidden="true" />
-          Not eligible
-        </span>
-      );
       eligSummary = (
-        <p id={reasonId} className="elig-summary elig-summary-no">
-          {firstFail ? (firstFail.fix || firstFail.detail) : "Does not meet eligibility criteria."}
-        </p>
+        <div id={reasonId} className="card-elig-line elig-no">
+          <IconXCircle size={15} className="elig-icon-crimson" />
+          <span>{firstFail ? (firstFail.fix || firstFail.detail) : "Does not meet baseline criteria."}</span>
+        </div>
       );
     }
   }
 
+  const primaryMetric = metrics[0];
+  const secondaryMetric = metrics[1];
+
   return (
-    <article className="card">
-      <header className="card-head">
-        <div className="card-head-left">
-          <p className="card-category">{categoryLabel}</p>
-          {onToggleCompare && (
-            <label className={"card-compare" + (!canCompareMore && !isCompared ? " disabled" : "")}>
+    <article
+      className={
+        "card modern-product-card" +
+        (isActiveHeld ? " card-held" : "") +
+        (isPending ? " card-pending" : "")
+      }
+    >
+      {/* Top Strip: Category Icon Tile + Status Pill */}
+      <header className="card-head modern-card-header">
+        <div className="category-tile-group">
+          <div className={`category-icon-tile tile-${product.category}`}>
+            {renderCategoryIcon()}
+          </div>
+          <span className="category-caps-caption">
+            {categoryLabel || product.category}
+          </span>
+        </div>
+
+        <div className="card-status-cluster">
+          {isActiveHeld && <span className="yours-badge">Yours</span>}
+          {isFrozen && <span className="badge badge-crimson card-frozen-badge">Frozen</span>}
+          <span className={`status-pill status-${status.toLowerCase()}`}>
+            <span className="status-dot" aria-hidden="true" />
+            {status}
+          </span>
+        </div>
+      </header>
+
+      {/* Product Title (h3 navy) */}
+      <div className="card-title-block">
+        <h3 className="card-title modern-card-title">{name}</h3>
+        {interestType && (
+          <span className={`interest-badge interest-${product.interestType}`}>
+            {interestType.label}
+          </span>
+        )}
+      </div>
+
+      {/* Primary & Secondary Metrics Hierarchy */}
+      <div className="modern-card-metrics">
+        {primaryMetric && (
+          <div className="metric-primary-display">
+            <span className="metric-large-val">{primaryMetric.value}</span>
+            <span className="metric-label-sub">{primaryMetric.label}</span>
+          </div>
+        )}
+        {secondaryMetric && (
+          <div className="metric-secondary-display">
+            <span className="metric-secondary-label">{secondaryMetric.label}:</span>{" "}
+            <span className="metric-secondary-val">{secondaryMetric.value}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Hidden DL for full accessibility / testing compatibility */}
+      <dl className="visually-hidden metrics">
+        {metrics.map((m) => (
+          <div key={m.label} className="metric">
+            <dt>{m.label}</dt>
+            <dd>{m.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {/* Loan Eligibility Line with Icon + Plain Text */}
+      {eligSummary}
+
+      {/* Bottom CTA Row: Full-width Primary CTA + Quiet Compare Text Link */}
+      <footer className="card-footer-cta-row">
+        <button
+          type="button"
+          className={isApply ? "cta cta-primary card-main-cta" : "cta cta-secondary card-main-cta"}
+          onClick={() => onAction(product)}
+          aria-label={ctaLabel + ": " + name}
+          disabled={ctaDisabled}
+          aria-describedby={ctaDescId || undefined}
+        >
+          {ctaLabel}
+        </button>
+
+        {onToggleCompare && (
+          <div className="card-compare-row">
+            <label className={"card-compare-quiet" + (!canCompareMore && !isCompared ? " disabled" : "")}>
               <input
                 type="checkbox"
                 checked={isCompared}
@@ -109,41 +202,9 @@ export default function ProductCard({
               />
               <span>Compare</span>
             </label>
-          )}
-        </div>
-        <div className="card-head-right" style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-          {isFrozen && (
-            <span className="badge badge-crimson card-frozen-badge">
-              Frozen
-            </span>
-          )}
-          <span className={"status status-" + status.toLowerCase()}>{status}</span>
-        </div>
-      </header>
-      <h3 className="card-title">{name}</h3>
-      {interestType && (
-        <p className={"rate-type rate-" + product.interestType}>{interestType.label}</p>
-      )}
-      {eligBadge}
-      <dl className="metrics">
-        {metrics.map((m) => (
-          <div key={m.label} className="metric">
-            <dt>{m.label}</dt>
-            <dd>{m.value}</dd>
           </div>
-        ))}
-      </dl>
-      {eligSummary}
-      <button
-        type="button"
-        className={isApply ? "cta cta-primary" : "cta cta-secondary"}
-        onClick={() => onAction(product)}
-        aria-label={ctaLabel + ": " + name}
-        disabled={ctaDisabled}
-        aria-describedby={ctaDescId || undefined}
-      >
-        {ctaLabel}
-      </button>
+        )}
+      </footer>
     </article>
   );
 }

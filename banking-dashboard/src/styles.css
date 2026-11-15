@@ -7762,3 +7762,372 @@ html[data-theme="dark"] body {
 .clear-all-filters-btn:hover {
   text-decoration: underline;
 }
+
+
+/* =========================================================
+   STEP 4: MODERN PRODUCT CARDS & CATEGORY TILES
+   ========================================================= */
+
+.modern-product-card {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-color) !important;
+  border-left: 1px solid var(--border-color) !important; /* No coloured left borders! */
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-card) !important;
+  padding: var(--space-24) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: var(--space-16) !important;
+  transition: transform var(--motion-hover), box-shadow var(--motion-hover) !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.modern-product-card:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: var(--shadow-raised) !important;
+}
+
+/* Held products (Active) */
+.modern-product-card.card-held {
+  background: var(--bg-surface-tinted) !important;
+  border-color: rgba(0, 212, 178, 0.3) !important;
+}
+
+/* Pending products */
+.modern-product-card.card-pending {
+  border-top: 3px dashed var(--teal) !important;
+}
+
+/* Yours Badge */
+.yours-badge {
+  font-family: var(--font-sans);
+  font-size: var(--type-caption-size);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--navy);
+  background: var(--teal);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+/* Top Strip: Category Tile + Status */
+.modern-card-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 !important;
+  border-bottom: none !important;
+}
+
+.category-tile-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.category-icon-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.category-icon-tile.tile-savings {
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+
+.category-icon-tile.tile-cards {
+  background: var(--navy-tint);
+  color: var(--navy);
+}
+
+.category-icon-tile.tile-loan {
+  background: var(--emerald-tint);
+  color: var(--emerald);
+}
+
+.category-icon-tile.tile-wealth {
+  background: var(--emerald-tint);
+  color: var(--emerald);
+}
+
+.category-caps-caption {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.card-status-cluster {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+}
+
+.status-pill .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-pill.status-available {
+  background: var(--teal-tint);
+  color: #007a67;
+}
+
+.status-pill.status-active {
+  background: var(--emerald-tint);
+  color: var(--emerald);
+}
+
+.status-pill.status-pending {
+  background: rgba(220, 38, 38, 0.1);
+  color: var(--crimson);
+}
+
+/* Card Title (h3 navy) */
+.card-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.modern-card-title {
+  margin: 0 !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--type-h3-size) !important;
+  line-height: var(--type-h3-line) !important;
+  font-weight: 700 !important;
+  color: var(--text-heading) !important;
+}
+
+.interest-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  margin-top: 2px;
+}
+
+.interest-badge.interest-fixed {
+  background: var(--navy-tint);
+  color: var(--navy);
+}
+
+.interest-badge.interest-floating {
+  background: var(--teal-tint);
+  color: #007a67;
+}
+
+/* Metrics Hierarchy */
+.modern-card-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: var(--space-8) 0;
+}
+
+.metric-primary-display {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metric-large-val {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 600;
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-label-sub {
+  font-family: var(--font-sans);
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+
+.metric-secondary-display {
+  font-family: var(--font-sans);
+  font-size: var(--type-small-size);
+  color: var(--text-secondary);
+  margin-top: var(--space-4);
+}
+
+.metric-secondary-val {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Loan Eligibility Line with Icon + Plain Text */
+.card-elig-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  font-family: var(--font-sans);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-line);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+}
+
+.card-elig-line.elig-ok {
+  background: var(--emerald-tint);
+  color: var(--emerald);
+}
+
+.card-elig-line.elig-holds {
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
+}
+
+.card-elig-line.elig-no {
+  background: var(--crimson-tint);
+  color: var(--crimson);
+}
+
+.elig-icon-emerald {
+  color: var(--emerald);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.elig-icon-slate {
+  color: var(--slate);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.elig-icon-crimson {
+  color: var(--crimson);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Footer CTA Row: Full-width Button + Quiet Compare Text Link */
+.card-footer-cta-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: auto;
+}
+
+.card-main-cta {
+  width: 100% !important;
+  min-height: 44px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: var(--radius-sm) !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--type-small-size) !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all var(--motion-hover) !important;
+}
+
+.card-main-cta.cta-primary {
+  background: var(--teal) !important;
+  color: var(--navy) !important;
+  border: none !important;
+}
+
+.card-main-cta.cta-primary:hover:not(:disabled) {
+  background: #00c2a3 !important;
+  transform: translateY(-1px) !important;
+}
+
+.card-main-cta.cta-secondary {
+  background: transparent !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-heading) !important;
+}
+
+.card-main-cta.cta-secondary:hover:not(:disabled) {
+  border-color: var(--teal) !important;
+  background: var(--teal-tint) !important;
+}
+
+.card-main-cta:disabled {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+}
+
+.card-compare-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-compare-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: var(--type-small-size);
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: color var(--motion-hover);
+}
+
+.card-compare-quiet:hover:not(.disabled) {
+  color: var(--text-heading);
+}
+
+.card-compare-quiet.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Skeleton Card Precision Sizing */
+.skeleton-icon-tile {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.skeleton-large-val {
+  width: 140px !important;
+  height: 28px !important;
+  border-radius: var(--radius-sm) !important;
+  margin-bottom: 4px !important;
+}
+
+.skeleton-secondary-line {
+  width: 180px !important;
+  height: 16px !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.skeleton-cta-btn {
+  width: 100% !important;
+  height: 44px !important;
+  border-radius: var(--radius-sm) !important;
+}
