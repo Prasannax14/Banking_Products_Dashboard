@@ -7,22 +7,25 @@ interface SortSelectProps {
 
 export default function SortSelect({ value, onChange }: SortSelectProps): JSX.Element {
   return (
-    <div className="sort-control">
+    <div className="sort-control modern-sort-wrap">
       <label htmlFor="sort-select" className="sort-label">
-        Sort by
+        Sort by:
       </label>
-      <select
-        id="sort-select"
-        className="sort-select"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label="Sort products"
-      >
-        <option value="recommended">Recommended (default)</option>
-        <option value="name">Name A-Z</option>
-        <option value="rate">Lowest rate</option>
-        <option value="limit">Highest limit</option>
-      </select>
+      <div className="sort-select-shell">
+        <select
+          id="sort-select"
+          className="sort-select modern-sort-select"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label="Sort products"
+        >
+          <option value="recommended">Recommended (default)</option>
+          <option value="name">Name A-Z</option>
+          <option value="rate">Lowest rate</option>
+          <option value="limit">Highest limit</option>
+        </select>
+        <span className="sort-select-arrow" aria-hidden="true">▾</span>
+      </div>
     </div>
   );
 }

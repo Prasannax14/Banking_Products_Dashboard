@@ -7407,3 +7407,358 @@ html[data-theme="dark"] body {
     animation: none !important;
   }
 }
+
+
+/* =========================================================
+   STEP 3: CONTROLS, SEGMENTED TABS, SEARCH & FILTER TOOLBAR
+   ========================================================= */
+
+/* Segmented Category Tabs with Edge Fade Masks */
+.tabs-scroll-mask-wrap {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
+  padding: var(--space-4) 0;
+}
+
+.tabs-scroll-mask-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+.modern-segmented-control {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: var(--space-4) !important;
+  background: var(--bg-surface-subtle) !important;
+  padding: var(--space-4) !important;
+  border-radius: var(--radius-full) !important;
+  border: 1px solid var(--border-color) !important;
+  white-space: nowrap;
+}
+
+.modern-tab-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: var(--space-8) !important;
+  padding: var(--space-8) var(--space-16) !important;
+  border-radius: var(--radius-full) !important;
+  background: transparent !important;
+  border: none !important;
+  color: var(--text-secondary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--type-small-size) !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all var(--motion-hover) !important;
+  min-height: 40px !important;
+}
+
+.modern-tab-pill:hover {
+  color: var(--text-heading) !important;
+  background: rgba(255, 255, 255, 0.4) !important;
+}
+
+.modern-tab-pill.active {
+  background: var(--bg-surface) !important;
+  color: var(--text-heading) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+.modern-tab-pill .tab-count {
+  font-size: var(--type-caption-size) !important;
+  font-weight: 600 !important;
+  color: var(--text-secondary) !important;
+  background: var(--bg-surface-subtle) !important;
+  padding: 2px 7px !important;
+  border-radius: var(--radius-full) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.modern-tab-pill.active .tab-count {
+  background: var(--teal-tint) !important;
+  color: var(--navy) !important;
+}
+
+/* Modern Search Input */
+.modern-search-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.search-input-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--motion-hover), box-shadow var(--motion-hover);
+}
+
+.search-input-shell:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px var(--navy), 0 0 0 4px var(--teal);
+}
+
+.search-leading-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.modern-search-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 36px 0 40px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.modern-search-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 50%;
+  transition: color var(--motion-hover), background var(--motion-hover);
+}
+
+.search-clear-btn:hover {
+  color: var(--text-heading);
+  background: var(--bg-surface-subtle);
+}
+
+/* Modern Sort Select */
+.modern-sort-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 44px;
+}
+
+.modern-sort-wrap .sort-label {
+  font-size: var(--type-small-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.sort-select-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.modern-sort-select {
+  height: 44px;
+  padding: 0 32px 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--type-small-size);
+  font-weight: 500;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color var(--motion-hover), box-shadow var(--motion-hover);
+}
+
+.modern-sort-select:focus-visible {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px var(--navy), 0 0 0 4px var(--teal);
+}
+
+.sort-select-arrow {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Interest Type Modern Selectable Cards */
+.modern-interest-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-24);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--space-24);
+}
+
+.modern-checkbox-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-16);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  font-size: var(--type-small-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  user-select: none;
+  transition: border-color var(--motion-hover), background var(--motion-hover);
+}
+
+.modern-checkbox-pill:hover {
+  border-color: var(--teal);
+}
+
+.modern-interest-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-16);
+  margin-top: var(--space-16);
+}
+
+@media (max-width: 640px) {
+  .modern-interest-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.modern-rate-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-16) var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--motion-hover);
+  position: relative;
+}
+
+.modern-rate-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-raised);
+}
+
+.modern-rate-card.selected {
+  border-color: var(--teal);
+  background: var(--bg-surface-tinted);
+  box-shadow: 0 0 0 2px var(--teal);
+}
+
+.rate-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rate-card-icon-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.rate-icon-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rate-icon-circle.icon-fixed {
+  background: var(--navy-tint);
+  color: var(--navy);
+}
+
+.rate-icon-circle.icon-floating {
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+
+.badge-count {
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-surface-subtle);
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+}
+
+.active-filters-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+  flex-wrap: wrap;
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.active-filters-label {
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  color: var(--navy);
+  font-family: var(--font-sans);
+  font-size: var(--type-small-size);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--motion-hover);
+}
+
+.filter-chip:hover {
+  background: var(--teal-tint-hover);
+}
+
+.clear-all-filters-btn {
+  background: transparent;
+  border: none;
+  color: var(--crimson);
+  font-family: var(--font-sans);
+  font-size: var(--type-small-size);
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: var(--space-8);
+  padding: 0;
+}
+
+.clear-all-filters-btn:hover {
+  text-decoration: underline;
+}

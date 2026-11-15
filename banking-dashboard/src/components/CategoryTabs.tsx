@@ -26,24 +26,30 @@ export default function CategoryTabs({
   }, [active]);
 
   return (
-    <div className="tabs" role="tablist" aria-label="Filter by product category">
-      {tabs.map((t) => {
-        const isActive = active === t.id;
-        return (
-          <button
-            key={t.id}
-            ref={isActive ? activeTabRef : null}
-            type="button"
-            role="tab"
-            className="tab"
-            aria-selected={isActive}
-            onClick={() => onChange(t.id)}
-          >
-            {t.label}
-            <span className="tab-count">{counts[t.id] ?? 0}</span>
-          </button>
-        );
-      })}
+    <div className="tabs-scroll-mask-wrap">
+      <div
+        className="tabs modern-segmented-control"
+        role="tablist"
+        aria-label="Filter by product category"
+      >
+        {tabs.map((t) => {
+          const isActive = active === t.id;
+          return (
+            <button
+              key={t.id}
+              ref={isActive ? activeTabRef : null}
+              type="button"
+              role="tab"
+              className={"tab modern-tab-pill" + (isActive ? " active" : "")}
+              aria-selected={isActive}
+              onClick={() => onChange(t.id)}
+            >
+              <span className="tab-text-label">{t.label}</span>
+              <span className="tab-count">{counts[t.id] ?? 0}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
