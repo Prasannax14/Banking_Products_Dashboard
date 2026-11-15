@@ -32,9 +32,23 @@ export default function ProductGrid({
 }: ProductGridProps): JSX.Element {
   if (products.length === 0) {
     return (
-      <div className="empty">
-        <p className="empty-title">No products match your filters.</p>
-        <p>Try a different search term or choose another category.</p>
+      <div className="empty modern-empty-state">
+        <svg
+          width="120"
+          height="120"
+          viewBox="0 0 120 120"
+          fill="none"
+          className="empty-state-illustration"
+          aria-hidden="true"
+        >
+          <circle cx="60" cy="60" r="50" stroke="var(--teal)" strokeWidth="2" strokeDasharray="4 4" />
+          <path d="M40 68c0-11 9-20 20-20s20 9 20 20" stroke="var(--navy)" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="50" cy="50" r="3" fill="var(--navy)" />
+          <circle cx="70" cy="50" r="3" fill="var(--navy)" />
+          <path d="M45 80h30" stroke="var(--teal)" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <h3 className="empty-title">No products match your filters</h3>
+        <p className="empty-desc">Try a different search term, choose another category, or reset active filters.</p>
         <button type="button" className="cta cta-secondary" onClick={onReset}>
           Clear filters
         </button>
@@ -65,6 +79,12 @@ export default function ProductGrid({
 
     const canCompareMore = comparedIds.length < 3;
 
+    const descriptions: Record<string, string> = {
+      active: "Loans you already hold",
+      eligible: "Loans you can apply for today",
+      "not-eligible": "Not available right now",
+    };
+
     const groups = [
       { id: "active", title: "Your active loans", items: sortProducts(activeLoans, sortMode) },
       { id: "eligible", title: "You can apply for", items: sortProducts(eligibleLoans, sortMode) },
@@ -72,12 +92,19 @@ export default function ProductGrid({
     ].filter((g) => g.items.length > 0);
 
     return (
-      <div className="loan-groups">
+      <div className="loan-groups modern-loan-groups">
         {groups.map((group) => (
-          <section key={group.id} className="loan-group" aria-labelledby={"heading-" + group.id}>
-            <h2 id={"heading-" + group.id} className="loan-group-title">
-              {group.title} <span className="loan-group-count">({group.items.length})</span>
-            </h2>
+          <section key={group.id} className="loan-group modern-loan-group" aria-labelledby={"heading-" + group.id}>
+            <div className="loan-group-header-wrap">
+              <div className="loan-group-header-text">
+                <h2 id={"heading-" + group.id} className="loan-group-title">
+                  {group.title} <span className="loan-group-count">({group.items.length})</span>
+                </h2>
+                <p className="loan-group-subtitle">{descriptions[group.id]}</p>
+              </div>
+              <div className="loan-group-divider-rule" aria-hidden="true" />
+            </div>
+
             <div className="grid">
               {group.items.map((p) => (
                 <ProductCard
@@ -102,7 +129,6 @@ export default function ProductGrid({
 
   const canCompareMore = comparedIds.length < 3;
 
-  // Flat grid for "All", "Savings", "Credit cards", "Wealth"
   return (
     <div className="grid">
       {products.map((p) => (

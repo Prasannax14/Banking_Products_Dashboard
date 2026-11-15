@@ -589,14 +589,22 @@ export default function App(): JSX.Element {
 
       <main className="wrap main">
         {loadError && (
-          <div className="state-error-box" role="alert">
-            <div className="error-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="10" stroke="var(--crimson)" strokeWidth="2" />
-                <path d="M12 7v6M12 16v1" stroke="var(--crimson)" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
-            <div>
+          <div className="state-error-box modern-error-box" role="alert">
+            <svg
+              width="80"
+              height="80"
+              viewBox="0 0 80 80"
+              fill="none"
+              className="error-illustration"
+              aria-hidden="true"
+            >
+              <circle cx="40" cy="40" r="36" stroke="var(--crimson)" strokeWidth="2" strokeDasharray="4 4" />
+              <path d="M40 24v20" stroke="var(--crimson)" strokeWidth="3" strokeLinecap="round" />
+              <circle cx="40" cy="52" r="2.5" fill="var(--crimson)" />
+              <path d="M26 30c-4 0-6 4-6 8s2 8 6 8" stroke="var(--teal)" strokeWidth="2" strokeLinecap="round" />
+              <path d="M54 30c4 0 6 4 6 8s-2 8-6 8" stroke="var(--teal)" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            <div className="error-content-body">
               <h2 className="error-title">Couldn't load dashboard data</h2>
               <p className="error-msg">{loadError}</p>
               <button

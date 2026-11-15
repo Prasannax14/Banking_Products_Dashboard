@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import type { Product } from "../domain/types.js";
 import type { RecommendedProducts } from "../utils/recommend.js";
+import { IconSparkle, IconSparkles, IconArrowRight, IconAlertTriangle } from "./icons.js";
 
 export interface RecommendedRowProps {
   recommendations: RecommendedProducts | null;
@@ -22,11 +23,11 @@ export default function RecommendedRow({
 
   if (items.length === 0 && !notice) {
     return (
-      <section className="recommendations-section" aria-labelledby="rec-heading">
+      <section className="recommendations-section modern-rec-strip" aria-labelledby="rec-heading">
         <h2 id="rec-heading" className="rec-section-title">
           Recommended for {userName}
         </h2>
-        <p className="rec-empty-note">No recommendations right now.</p>
+        <p className="rec-empty-note">No tailored recommendations right now.</p>
       </section>
     );
   }
@@ -41,12 +42,10 @@ export default function RecommendedRow({
     .filter((p): p is Product & { reason: string } => p !== null && Boolean(p.id));
 
   return (
-    <section className="recommendations-section" aria-labelledby="rec-heading">
+    <section className="recommendations-section modern-rec-strip" aria-labelledby="rec-heading">
       <div className="rec-header">
         <div className="rec-badge-pill" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <path d="M7 1l1.8 3.6 4 .6-2.9 2.8.7 4L7 10.1 3.4 12l.7-4L1.2 5.2l4-.6L7 1z" fill="var(--teal)" />
-          </svg>
+          <IconSparkles size={14} className="rec-badge-icon" />
           <span>Curated for you</span>
         </div>
         <h2 id="rec-heading" className="rec-section-title">
@@ -56,43 +55,43 @@ export default function RecommendedRow({
 
       {notice && (
         <div className="rec-kyc-notice" role="alert">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="7" stroke="var(--crimson)" strokeWidth="1.5" />
-            <path d="M8 5v3.5M8 11v.5" stroke="var(--crimson)" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
+          <IconAlertTriangle size={16} className="kyc-notice-icon" />
           <span>{notice}</span>
         </div>
       )}
 
       {recProducts.length > 0 ? (
-        <div className="rec-grid">
-          {recProducts.map((p) => {
-            const catLabel = categoryLabels?.[p.category] || p.category;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                className="rec-card"
-                onClick={() => onSelectProduct(p)}
-                aria-label={`Recommended: ${p.name}, ${p.reason}. View details.`}
-              >
-                <div className="rec-card-top">
-                  <span className="rec-category">{catLabel}</span>
-                  {p.sortRate != null && (
-                    <span className="rec-rate">{p.sortRate.toFixed(2)}% p.a.</span>
-                  )}
-                </div>
-                <h3 className="rec-title">{p.name}</h3>
-                <p className="rec-reason">{p.reason}</p>
-                <span className="rec-action-link" aria-hidden="true">
-                  View details
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M3 7h8M7 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-              </button>
-            );
-          })}
+        <div className="rec-scroll-container">
+          <div className="rec-grid modern-rec-grid">
+            {recProducts.map((p) => {
+              const catLabel = categoryLabels?.[p.category] || p.category;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="rec-card modern-rec-card"
+                  onClick={() => onSelectProduct(p)}
+                  aria-label={`Recommended: ${p.name}, ${p.reason}. View details.`}
+                >
+                  <div className="rec-card-top">
+                    <span className="rec-category-chip">{catLabel}</span>
+                    {p.sortRate != null && (
+                      <span className="rec-rate-pill">{p.sortRate.toFixed(2)}% p.a.</span>
+                    )}
+                  </div>
+                  <h3 className="rec-title">{p.name}</h3>
+                  <div className="rec-reason-row">
+                    <IconSparkle size={14} className="rec-sparkle-inline" />
+                    <p className="rec-reason">{p.reason}</p>
+                  </div>
+                  <span className="rec-action-link" aria-hidden="true">
+                    <span>View details</span>
+                    <IconArrowRight size={14} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <p className="rec-empty-note">No recommendations right now.</p>
