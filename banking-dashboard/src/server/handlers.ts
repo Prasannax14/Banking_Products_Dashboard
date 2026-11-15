@@ -1,0 +1,363 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import {
+  parseSessionCookie,
+  verifySession,
+  serializeSessionCookie,
+  serializeClearCookie,
+} from "./session.js";
+import { checkRateLimit } from "./rateLimit.js";
+import {
+  getUserById,
+  getAllUsers,
+  getProducts,
+  getSummary,
+  resetUserToSeed,
+} from "./db.js";
+
+export interface RequestLike extends IncomingMessage {
+  body?: unknown;
+  query?: Record<string, string>;
+  cookies?: Record<string, string>;
+}
+
+export interface ResponseLike extends ServerResponse {
+  status?: (code: number) => ResponseLike;
+  json?: (data: unknown) => ResponseLike;
+}
+
+/**
+ * Read request body safely if not already parsed.
+ */
+export async function readBody(req: IncomingMessage): Promise<unknown> {
+  const reqWithBody = req as RequestLike;
+  if (reqWithBody.body !== undefined) {
+    return reqWithBody.body;
+  }
+
+  return new Promise((resolve) => {
+    let raw = "";
+    req.on("data", (chunk: Buffer | string) => {
+      raw += chunk;
+      if (raw.length > 1e6) {
+        // Flood protection (1MB max)
+        resolve(null);
+      }
+    });
+    req.on("end", () => {
+      if (!raw.trim()) {
+        resolve(null);
+        return;
+      }
+      try {
+        resolve(JSON.parse(raw));
+      } catch (_err) {
+        resolve(null);
+      }
+    });
+    req.on("error", () => resolve(null));
+  });
+}
+
+/**
+ * Standard JSON responder supporting both standard Node http and Express/Vercel mocks.
+ */
+export function sendJson(
+  res: ServerResponse,
+  statusCode: number,
+  data: unknown,
+  extraHeaders: Record<string, string> = {}
+): void {
+  const payload = JSON.stringify(data);
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...extraHeaders,
+  };
+
+  const resLike = res as ResponseLike;
+  if (typeof resLike.status === "function" && typeof resLike.json === "function") {
+    for (const [k, v] of Object.entries(headers)) {
+      res.setHeader(k, v);
+    }
+    resLike.status(statusCode);
+    resLike.json(data);
+    return;
+  }
+
+  res.writeHead(statusCode, headers);
+  res.end(payload);
+}
+
+/**
+ * Authenticate session from request headers.
+ */
+export function authenticateRequest(
+  req: IncomingMessage
+): { userId: string } | null {
+  const cookieHeader = req.headers.cookie;
+  const token = parseSessionCookie(cookieHeader);
+  if (!token) return null;
+  return verifySession(token);
+}
+
+/* =========================================================================
+   Route Handlers
+   ========================================================================= */
+
+/**
+ * GET /api/session
+ * Returns authenticated status and current session user.
+ */
+export async function handleGetSession(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 200, { authenticated: false, user: null });
+    return;
+  }
+
+  const user = await getUserById(auth.userId);
+  if (!user) {
+    sendJson(
+      res,
+      200,
+      { authenticated: false, user: null },
+      { "Set-Cookie": serializeClearCookie() }
+    );
+    return;
+  }
+
+  // Slide expiry by re-issuing cookie
+  const cookie = serializeSessionCookie(user.id);
+  sendJson(res, 200, { authenticated: true, user }, { "Set-Cookie": cookie });
+}
+
+/**
+ * POST /api/session
+ * Demo login picker: logs in as demo user by id without password.
+ */
+export async function handlePostSession(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const body = (await readBody(req)) as { userId?: string } | null;
+  const userId = body?.userId?.trim();
+
+  if (!userId) {
+    sendJson(res, 400, { error: "userId is required for login" });
+    return;
+  }
+
+  const user = await getUserById(userId);
+  if (!user) {
+    sendJson(res, 404, { error: `Demo user '${userId}' not found` });
+    return;
+  }
+
+  const cookie = serializeSessionCookie(user.id);
+  sendJson(res, 200, { ok: true, user }, { "Set-Cookie": cookie });
+}
+
+/**
+ * DELETE /api/session
+ * Logs out and clears the session cookie.
+ */
+export async function handleDeleteSession(
+  _req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const cookie = serializeClearCookie();
+  sendJson(res, 200, { ok: true }, { "Set-Cookie": cookie });
+}
+
+/**
+ * GET /api/users/me
+ * Returns current user's profile, accounts, and holdings. Requires session.
+ */
+export async function handleGetUsersMe(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  const user = await getUserById(auth.userId);
+  if (!user) {
+    sendJson(res, 401, { error: "Unauthorized: Session user not found" });
+    return;
+  }
+
+  sendJson(res, 200, {
+    user,
+    accounts: user.accounts,
+    holdings: user.holdings,
+  });
+}
+
+/**
+ * GET /api/users
+ * Returns list of demo users for the switcher.
+ */
+export async function handleGetUsers(
+  _req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const users = await getAllUsers();
+  sendJson(res, 200, users);
+}
+
+/**
+ * GET /api/products
+ * Public catalog endpoint.
+ */
+export async function handleGetProducts(
+  _req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const products = await getProducts();
+  sendJson(res, 200, products);
+}
+
+/**
+ * GET /api/summary
+ * Returns account summary, outstanding loans, and applications for the active session user.
+ */
+export async function handleGetSummary(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  try {
+    const summary = await getSummary(auth.userId);
+    sendJson(res, 200, summary);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Error fetching summary";
+    sendJson(res, 500, { error: message });
+  }
+}
+
+/**
+ * POST /api/reset
+ * Resets current user data to seed. Rate limited to 30 writes/min.
+ */
+export async function handlePostReset(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const auth = authenticateRequest(req);
+  if (!auth) {
+    sendJson(res, 401, { error: "Unauthorized: Active session required" });
+    return;
+  }
+
+  // Rate limiting check
+  const rateLimit = checkRateLimit(`reset:${auth.userId}`);
+  if (!rateLimit.allowed) {
+    sendJson(
+      res,
+      429,
+      { error: "Too many write requests. Please try again later." },
+      { "Retry-After": String(rateLimit.retryAfter ?? 60) }
+    );
+    return;
+  }
+
+  await resetUserToSeed(auth.userId);
+  const refreshedUser = await getUserById(auth.userId);
+
+  sendJson(res, 200, {
+    ok: true,
+    message: "User data reset to deterministic seed state",
+    user: refreshedUser,
+  });
+}
+
+/**
+ * Central API dispatcher for Vite middleware and serverless routes.
+ */
+export async function handleApiRequest(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<boolean> {
+  const urlObj = new URL(req.url || "/", "http://localhost");
+  const pathname = urlObj.pathname;
+  const method = (req.method || "GET").toUpperCase();
+
+  // Strip trailing slash
+  const cleanPath = pathname.length > 1 && pathname.endsWith("/")
+    ? pathname.slice(0, -1)
+    : pathname;
+
+  if (cleanPath === "/api/session") {
+    if (method === "GET") {
+      await handleGetSession(req, res);
+      return true;
+    }
+    if (method === "POST") {
+      await handlePostSession(req, res);
+      return true;
+    }
+    if (method === "DELETE") {
+      await handleDeleteSession(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/users/me") {
+    if (method === "GET") {
+      await handleGetUsersMe(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/users") {
+    if (method === "GET") {
+      await handleGetUsers(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/products") {
+    if (method === "GET") {
+      await handleGetProducts(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/summary") {
+    if (method === "GET") {
+      await handleGetSummary(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/reset") {
+    if (method === "POST") {
+      await handlePostReset(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  return false;
+}

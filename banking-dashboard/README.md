@@ -57,14 +57,33 @@
 
 ## ✨ Key Features
 
-1. **Loan EMI Calculator & Rate Shock Analysis:**
+1. **Full-Stack Vercel Serverless Architecture & Neon Database:**
+   - **Endpoints:** `/api/session` (login/logout/check), `/api/users/me` (authenticated profile), `/api/products` (public catalog), `/api/summary` (holdings, balances, active loans), and `/api/reset` (rate-limited data rollback).
+   - **Neon Serverless Postgres:** Scalable relational persistence (`@neondatabase/serverless`) across 9 relational tables: `users`, `holdings`, `accounts`, `loans`, `applications`, `transactions`, `transfers`, `beneficiaries`, and `card_settings`.
+   - **Zero-Dependency Static Fallback:** If `DATABASE_URL` is omitted, the API automatically falls back to an in-memory database seeded deterministically with Mulberry32 PRNG. App, test suites, and CI operate with zero external infrastructure.
+   - **Deterministic Seed Script:** `npm run db:seed` executes migrations (`db/schema.sql`) and deterministic data seeding with identical outputs.
+   - **Demo User Switcher (No Passwords):** Authentic demo picker allowing instant switching between 7 personas for evaluation without credentials.
+
+2. **Cryptographic Session Security & User Data Isolation:**
+   - **Signed HTTPOnly Cookies:** Signed using HMAC-SHA256 with `SESSION_SECRET`, 30-minute sliding expiration, `SameSite=Lax`, and `Secure` in production.
+   - **Constant-Time Verification:** Rejects tampered signatures with `crypto.timingSafeEqual` against timing attacks.
+   - **Strict Data Isolation:** A user can never read another user's financial records. Client-provided user IDs in query parameters or payloads are ignored; data is strictly derived from the verified session.
+   - **Rate Limiting:** Protects write endpoints (e.g. `/api/reset`) with a sliding-window limiter (30 requests/min), returning HTTP 429 with `Retry-After`.
+   - **Enterprise Security Headers:** Configured via `vercel.json` with strict Content-Security-Policy (CSP), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and `frame-ancestors 'none'`.
+
+3. **Strict TypeScript Migration (Zero `any`):**
+   - 100% migrated to TypeScript with `strict: true` and `noUncheckedIndexedAccess: true`.
+   - Dedicated domain type definitions in `src/domain/types.ts`.
+   - Hand-written runtime type guards (`isUser`, `isProduct`, `isProductsResponse`, etc.) validate all inbound network responses before reaching components.
+
+4. **Loan EMI Calculator & Rate Shock Analysis:**
    - Pure reducing-balance mathematical formula: $P \times r \times \frac{(1+r)^n}{(1+r)^n - 1}$.
    - Live interactive sliders for loan principal and tenure with formatted INR outputs (`aria-valuetext`).
    - **Floating Rate Shock Slider:** Allows borrowers to model rate increases from +0.00% to +3.00% in 0.25% increments, calculating the immediate monthly EMI increase and total excess interest paid over the loan term.
    - **Fixed-Rate Guarantee:** Fixed loans clearly display a locked-rate security badge confirming repayment stability.
    - **Non-Eligible Indicative Mode:** Clearly denotes calculations as illustrative when a user does not meet baseline underwriting rules.
 
-2. **Explainable Underwriting & Computed "How to Qualify" Fixes:**
+5. **Explainable Underwriting & Computed "How to Qualify" Fixes:**
    - Transparent evaluation of KYC verification, minimum age, age at loan maturity, monthly income, credit score thresholds, and 50% FOIR (Fixed Obligation to Income Ratio) limits.
    - For failing criteria, provides exact dynamically computed fixes:
      - *Credit score shortfall:* `"Raise your credit score by 15 points to reach 750"`

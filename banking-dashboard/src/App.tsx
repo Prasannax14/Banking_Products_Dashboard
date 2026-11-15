@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type JSX } from "react";
 import { fetchProducts } from "./api/productsApi.js";
-import { fetchUsers } from "./api/usersApi.js";
+import { fetchUsers, fetchSession, loginUser } from "./api/usersApi.js";
 import { checkLoanEligibility } from "./utils/loanEligibility.js";
 import { recommendProducts, type RecommendedProducts } from "./utils/recommend.js";
 import {
@@ -49,13 +49,17 @@ export default function App(): JSX.Element {
   const [infoOpen, setInfoOpen] = useState<boolean>(false);
   const [isInitialized, setIsInitialized] = useState<boolean>(false);
 
-  // Load products and users, then initialize state from URL
+  // Load products, users and active session, then initialize state from URL
   const loadData = () => {
     setLoadError(null);
     setData(null);
 
-    Promise.all([fetchProducts(), fetchUsers()])
-      .then(([productData, userData]) => {
+    Promise.all([
+      fetchProducts(),
+      fetchUsers(),
+      fetchSession().catch(() => ({ authenticated: false, user: null })),
+    ])
+      .then(([productData, userData, sessionData]) => {
         setData(productData);
         setUsers(userData);
 
@@ -66,11 +70,23 @@ export default function App(): JSX.Element {
           products: productData.products,
         });
 
-        const activeUser =
-          (initial.user && userData.find((u) => u.id === initial.user)) ||
-          userData[0] ||
-          null;
+        // Preference: URL user > session user > first user
+        let activeUser: User | null = null;
+        if (initial.user) {
+          activeUser = userData.find((u) => u.id === initial.user) || null;
+        } else if (sessionData.user) {
+          activeUser = userData.find((u) => u.id === sessionData.user?.id) || null;
+        }
+        if (!activeUser && userData.length > 0) {
+          activeUser = userData[0] || null;
+        }
+
         setSelectedUser(activeUser);
+
+        // Synchronize active session if needed
+        if (activeUser && (!sessionData.user || sessionData.user.id !== activeUser.id)) {
+          loginUser(activeUser.id).catch(() => {});
+        }
 
         if (initial.tab) setCategory(initial.tab);
         if (initial.q) setQuery(initial.q);
@@ -85,6 +101,16 @@ export default function App(): JSX.Element {
         setIsInitialized(true);
       })
       .catch((e: Error) => setLoadError(e.message));
+  };
+
+  const handleUserSelect = (newUser: User) => {
+    loginUser(newUser.id)
+      .then((res) => {
+        setSelectedUser(res.user || newUser);
+      })
+      .catch(() => {
+        setSelectedUser(newUser);
+      });
   };
 
   useEffect(() => {
@@ -286,7 +312,7 @@ export default function App(): JSX.Element {
                 <UserSwitcher
                   users={users}
                   selectedUser={selectedUser}
-                  onSelect={setSelectedUser}
+                  onSelect={handleUserSelect}
                 />
               </div>
             )}

@@ -29,6 +29,10 @@ jobs:
         working-directory: ./banking-dashboard
         run: npm run typecheck
 
+      - name: Verify deterministic database seeding (fallback mode)
+        working-directory: ./banking-dashboard
+        run: npm run db:seed
+
       - name: Run unit and component tests
         working-directory: ./banking-dashboard
         run: npm test

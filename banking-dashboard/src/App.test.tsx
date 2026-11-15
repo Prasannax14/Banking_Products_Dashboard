@@ -7,16 +7,25 @@ import usersData from "../public/api/users.json";
 
 function mockFetchSuccess() {
   globalThis.fetch = vi.fn().mockImplementation((url: string) => {
-    if (url.includes("products.json")) {
+    if (url.includes("products")) {
       return Promise.resolve({
         ok: true,
+        status: 200,
         json: () => Promise.resolve(JSON.parse(JSON.stringify(productsData))),
       } as Response);
     }
-    if (url.includes("users.json")) {
+    if (url.includes("users")) {
       return Promise.resolve({
         ok: true,
+        status: 200,
         json: () => Promise.resolve(JSON.parse(JSON.stringify(usersData))),
+      } as Response);
+    }
+    if (url.includes("session")) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ authenticated: false, user: null }),
       } as Response);
     }
     return Promise.reject(new Error("Unknown URL " + url));
@@ -34,23 +43,32 @@ describe("App Component Tests", () => {
     let resolveUsers: (() => void) | undefined;
 
     globalThis.fetch = vi.fn().mockImplementation((url: string) => {
-      if (url.includes("products.json")) {
+      if (url.includes("products")) {
         return new Promise((resolve) => {
           resolveProducts = () =>
             resolve({
               ok: true,
+              status: 200,
               json: () => Promise.resolve(JSON.parse(JSON.stringify(productsData))),
             } as Response);
         });
       }
-      if (url.includes("users.json")) {
+      if (url.includes("users")) {
         return new Promise((resolve) => {
           resolveUsers = () =>
             resolve({
               ok: true,
+              status: 200,
               json: () => Promise.resolve(JSON.parse(JSON.stringify(usersData))),
             } as Response);
         });
+      }
+      if (url.includes("session")) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({ authenticated: false, user: null }),
+        } as Response);
       }
       return Promise.reject(new Error("Unknown URL"));
     });
