@@ -57,9 +57,66 @@ html, body {
   white-space: nowrap;
 }
 
+/* =========================================================
+   Smooth Scroll, Scroll Padding & Accessible Focus Rings
+   ========================================================= */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Scrollbars: Thin, slate tint, rounded thumb */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.4);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.7);
+}
+
+/* Selection: Teal tint */
+::selection {
+  background-color: rgba(0, 212, 178, 0.28);
+  color: inherit;
+}
+
+/* Accessible Focus Ring: 2px navy + 2px teal offset in light, 2px teal + offset in dark */
 :focus-visible {
-  outline: 3px solid var(--teal);
-  outline-offset: 2px;
+  outline: 2px solid var(--navy) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px var(--teal) !important;
+}
+
+.dark :focus-visible,
+html.dark :focus-visible,
+html[data-theme="dark"] :focus-visible,
+body.dark :focus-visible {
+  outline: 2px solid var(--teal) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px #0F1B2D !important;
 }
 
 .wrap {
@@ -5252,34 +5309,44 @@ body.has-compare-tray .main {
 }
 
 [data-theme="dark"],
+html.dark,
+body.dark,
 .dark {
-  --pearl: #051322;
+  --pearl: #0F1B2D;
   --charcoal: #F8F9FA;
   --slate: #94A3B8;
-  --line: rgba(255, 255, 255, 0.12);
+  --line: rgba(255, 255, 255, 0.08);
   --teal: #00D4B2;
   --emerald: #10B981;
   --crimson: #EF4444;
-  --teal-tint: rgba(0, 212, 178, 0.20);
+  --teal-tint: rgba(0, 212, 178, 0.18);
   --emerald-tint: rgba(16, 185, 129, 0.15);
   --crimson-tint: rgba(239, 68, 68, 0.15);
 
-  --bg-page: #051322;
-  --bg-card: #0A2540;
-  --bg-elevated: #0F3052;
-  --bg-subtle: #07192C;
+  --bg-page: #0F1B2D;
+  --bg-card: #16263B;
+  --bg-elevated: #1C304A;
+  --bg-subtle: #122136;
+  --surface: #16263B;
   --text-main: #F8F9FA;
   --text-muted: #94A3B8;
-  --border-color: rgba(255, 255, 255, 0.12);
+  --text-primary: #F8F9FA;
+  --text-secondary: #94A3B8;
+  --text-heading: #F8F9FA;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-strong: rgba(255, 255, 255, 0.14);
 }
 
 html.dark body,
-html[data-theme="dark"] body {
-  background: #051322;
-  color: #F8F9FA;
+html[data-theme="dark"] body,
+body.dark {
+  background: #0F1B2D !important;
+  color: #F8F9FA !important;
 }
 
 .dark .card,
+.dark .product-card,
 .dark .loan-calc-container,
 .dark .dialog-content,
 .dark .compare-tray,
@@ -5288,21 +5355,51 @@ html[data-theme="dark"] body {
 .dark .card-controls-panel,
 .dark .status-tracker-card,
 .dark .stat-card,
+.dark .info-stat-card,
 .dark .net-worth-card,
 .dark .score-sim-modal,
 .dark .user-profile-card,
 .dark .recommended-card,
 .dark .due-item-card,
-.dark .underwriting-drawer {
-  background: #0A2540 !important;
+.dark .underwriting-drawer,
+.dark .sidebar-widget,
+.dark .application-tracker {
+  background: #16263B !important;
   color: #F8F9FA !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.dark .dashboard-hero-heading {
+  background: #0F1B2D !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.dark h1,
+.dark h2,
+.dark h3,
+.dark .hero-title,
+.dark .product-name,
+.dark .stat-big-number,
+.dark .metric-value,
+.dark .widget-title,
+.dark .footer-brand-name,
+.dark .footer-link {
+  color: #F8F9FA !important;
+}
+
+.dark .hero-subtitle,
+.dark .footer-disclaimer-text,
+.dark .footer-copy,
+.dark .stat-caption-label,
+.dark .metric-label,
+.dark .action-tile-desc {
+  color: #94A3B8 !important;
 }
 
 .dark .category-tab {
-  background: #07192C;
+  background: #122136;
   color: #94A3B8;
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .dark .category-tab.active {
@@ -5315,9 +5412,9 @@ html[data-theme="dark"] body {
 .dark input[type="number"],
 .dark select,
 .dark textarea {
-  background: #051322 !important;
+  background: #122136 !important;
   color: #F8F9FA !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 .dark .txn-table th,
@@ -5326,27 +5423,27 @@ html[data-theme="dark"] body {
 .dark .amort-table td,
 .dark .staff-portfolio-table th,
 .dark .staff-portfolio-table td {
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
   color: #F8F9FA !important;
 }
 
 .dark .txn-table thead,
 .dark .amort-table thead,
 .dark .staff-portfolio-table thead {
-  background: #07192C !important;
+  background: #122136 !important;
 }
 
 .dark .txn-row:hover,
 .dark .staff-customer-row:hover {
-  background: rgba(255, 255, 255, 0.03) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
 }
 
 .dark .metric-box,
 .dark .calc-summary-card,
 .dark .sim-stat,
 .dark .net-worth-col {
-  background: #07192C !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  background: #122136 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 .dark .text-muted,
@@ -5354,6 +5451,56 @@ html[data-theme="dark"] body {
 .dark .due-item-desc,
 .dark .amort-help-text {
   color: #94A3B8 !important;
+}
+
+.dark .quick-action-tile {
+  background: #122136 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #F8F9FA !important;
+}
+
+.dark .quick-action-tile:hover {
+  background: #1C304A !important;
+  border-color: var(--teal) !important;
+}
+
+.dark .circle-navy {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #F8F9FA !important;
+}
+
+.dark .dues-total-callout {
+  background: #122136 !important;
+}
+
+.dark .btn-pay-sm {
+  background: var(--teal) !important;
+  color: var(--navy) !important;
+}
+
+.dark .dues-empty-card {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+.dark .skeleton-card {
+  background: #16263B !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.dark .skeleton-line,
+.dark .skeleton-circle,
+.dark .skeleton-bar,
+.dark .skeleton-thin-bar,
+.dark .skeleton-icon-tile,
+.dark .skeleton-large-val,
+.dark .skeleton-secondary-line,
+.dark .skeleton-cta-btn,
+.dark .skeleton-tab-placeholder,
+.dark .skeleton-search-placeholder,
+.dark .skeleton-sort-placeholder {
+  background: #1C304A !important;
+  background-image: linear-gradient(90deg, #1C304A 0px, #253D5C 50%, #1C304A 100%) !important;
 }
 
 /* Masthead Toolbar (Actions: Command Palette, Theme, Lang, Staff) */

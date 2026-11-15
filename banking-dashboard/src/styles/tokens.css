@@ -159,9 +159,9 @@ body.dark {
   --text-heading: #F8F9FA;
   --text-inverse: #0A2540;
 
-  --border-color: rgba(255, 255, 255, 0.10);
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-strong: rgba(255, 255, 255, 0.14);
   --line: var(--border-color);
 
   --teal-tint: rgba(0, 212, 178, 0.18);
