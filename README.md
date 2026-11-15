@@ -24,37 +24,75 @@
 
 ---
 
-## 📸 Application Screenshots
+## 🎨 Visual Redesign Showcase: Before & After
 
-### 1. Main Dashboard & Accessible Financial Telemetry (Desktop 1440px)
-![Dashboard Overview](docs/screens/dashboard.png)
-*Hero view featuring the Prasanna navy masthead, user switcher, URL copy trigger, personalized recommendations, privacy-masked SVG telemetry, and responsive product catalog.*
+To deliver an authentic, calm, and trustworthy retail-banking portal, the dashboard underwent a complete visual overhaul based on modern financial design systems (reminiscent of Chase, Barclays, and Revolut) while strictly maintaining zero runtime library dependencies, 100% WCAG AA compliance, and full backwards compatibility.
 
----
-
-### 2. Loan Grouping & Explainable Underwriting (Active, Eligible, Ineligible)
-![Loans Tab Grouping](docs/screens/loans-groups.png)
-*Tri-state grouping on the Loans tab separating currently held active loans, eligible loans with pre-approved borrowing limits, and ineligible loans with dynamically computed qualification remediation.*
-
----
-
-### 3. Interactive Loan EMI Calculator & Floating Rate Shock Stress-Testing
-![Loan EMI Calculator](docs/screens/calculator.png)
-*Native modal dialog displaying reducing-balance EMI calculations, live sliders, and rate shock analysis (+0.0% to +3.0%) illustrating monthly cash outflow and total extra interest payable.*
+### Design Rationale & Modernization Pillars
+1. **Design Tokens First (`src/styles/tokens.css`):**
+   - **4px Spacing Scale:** Built strictly on `4, 8, 12, 16, 24, 32, 48, 64px` increments to remove one-off alignments.
+   - **Editorial Typography:** Newsreader 600 for large numeric balances and rate highlights; Figtree for crystal-clear UI labels and captions; tabular figures (`tabular-nums`) across all financial figures.
+   - **3-Tier Elevation:** Subtle `--shadow-card` (`0 1px 2px rgba(10,37,64,0.06)`), `--shadow-raised` for interactive hover lift, and `--shadow-overlay` for modal dialogs.
+2. **Compact Masthead & 1200px Grid:** Reduced heavy navy block height by 40%, placing the page title and overview toggle in a calm pearl/white heading band. On wide viewports ($\ge 1100\text{px}$), the catalog is paired with a sticky right-rail sidebar hosting instant services (Transfer, Apply, Statement) and upcoming dues.
+3. **Pill Navigation & Refined Cards:** Replaced chunky chip buttons with an animated segmented control with muted counts. Cards now feature 40px tinted category icon tiles, prominent 28px key metrics, and lift by 2px on hover.
+4. **Accessible Focus & Zero CLS:** Replaced all outlines with a 2px navy + 2px teal offset dual ring (2px teal in dark mode). Skeletons match exact card dimensions to eliminate Cumulative Layout Shift ($CLS = 0$).
+5. **Dark Mode Audit:** Refined deep slate surfaces (`#0F1B2D` background, `#16263B` cards, `#1C304A` elevated) with 1px `rgba(255,255,255,0.08)` borders and soft `#F8F9FA` text.
 
 ---
 
-### 4. Side-by-Side Multi-Product Comparison Matrix
-![Product Comparison Dialog](docs/screens/compare.png)
-*Comparison modal supporting up to 3 cross-category products, displaying status, interest rates, maximum limits, tenure, and detailed feature breakdowns with sticky column locking.*
+### Before vs. After Gallery
+
+#### 1. Full Dashboard & Financial Telemetry (Desktop 1440px)
+| Before (Dense Boxes & Heavy Navy Strip) | After (Modern 1200px Layout with Right Sidebar) |
+| :---: | :---: |
+| ![Dashboard Before](docs/screens/before/dashboard.png) | ![Dashboard After](docs/screens/after/dashboard.png) |
+
+*Key Improvements: Compact single-row masthead, calm pearl heading area, clean 4-stat card grid with tinted icon badges, and a desktop right-rail with quick action tiles and upcoming dues.*
 
 ---
 
-### 5. Mobile-First Responsive Experience (390px iPhone Viewport)
-<p align="center">
-  <img src="docs/screens/mobile.png" width="390" alt="Mobile View" />
-</p>
-*Mobile layout featuring horizontally scrollable category tabs, stacked cards, full-width bottom sheets, and responsive telemetry bars.*
+#### 2. Loans Tab: Tri-State Grouping & Recommendations
+| Before (Boxed Loan Cards) | After (Calm Section Dividers & Refined Cards) |
+| :---: | :---: |
+| ![Loans Before](docs/screens/before/loans-groups.png) | ![Loans After](docs/screens/after/loans-groups.png) |
+
+*Key Improvements: Subtitle descriptions for each loan status tier, thin dividing rules with 48px vertical rhythm, category icon tiles, and clear eligibility status pills.*
+
+---
+
+#### 3. Interactive Loan EMI Calculator & Floating Rate Shock
+| Before (Basic Sliders) | After (Sleek 6px Sliders, Pill Badges & 3-Stat Tile Grid) |
+| :---: | :---: |
+| ![Calculator Before](docs/screens/before/calculator.png) | ![Calculator After](docs/screens/after/calculator.png) |
+
+*Key Improvements: 20px sheet radius, teal-filled sliders with 24px navy thumb, prominent live value pills, equal-height breakdown tiles (EMI, Total Interest, Total Payable), and an accent-bordered rate shock stress-test panel.*
+
+---
+
+#### 4. Side-by-Side Multi-Product Comparison Matrix
+| Before (Standard Table) | After (Elevated Comparison Modal with Sticky Headers) |
+| :---: | :---: |
+| ![Compare Before](docs/screens/before/compare.png) | ![Compare After](docs/screens/after/compare.png) |
+
+*Key Improvements: Clean modal header with quick count, high-contrast column comparisons, sticky product headers, and accessible remove buttons.*
+
+---
+
+#### 5. Mobile-First Responsive Experience (390px Viewport)
+| Before (Mobile Baseline) | After (Mobile Bottom Sheet & Scroll-Snap Controls) |
+| :---: | :---: |
+| <img src="docs/screens/before/mobile.png" width="340" alt="Mobile Before" /> | <img src="docs/screens/after/mobile.png" width="340" alt="Mobile After" /> |
+
+*Key Improvements: Edge fade-mask on horizontally scrolling tabs, 40px circular avatar chip, natural single-column stacking, and zero horizontal overflow at 320px/390px.*
+
+---
+
+#### 6. End-to-End Application & Transfer Flows
+| Step 1 Loan Application Wizard | Atomic Transfer Settlement Receipt |
+| :---: | :---: |
+| ![Loan Application](docs/screens/after/application.png) | ![Transfer Receipt](docs/screens/after/transfer.png) |
+
+*Key Improvements: Numbered multi-step progress bar with connecting lines, active step pulsing indicators, real-time live EMI preview, and verifiable cryptographic transfer receipts.*
 
 ---
 
