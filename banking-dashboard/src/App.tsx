@@ -54,6 +54,8 @@ import TransferModal from "./components/TransferModal.js";
 import CommandPalette from "./components/CommandPalette.js";
 import StaffView from "./components/StaffView.js";
 import AssistantChat from "./components/AssistantChat.js";
+import SessionTimeoutDialog from "./components/SessionTimeoutDialog.js";
+import { useSessionTimeout } from "./utils/useSessionTimeout.js";
 import { useTranslation, type SupportedLanguage } from "./i18n/index.js";
 
 export default function App(): JSX.Element {
@@ -82,6 +84,20 @@ export default function App(): JSX.Element {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
 
   const { lang, setLanguage, t } = useTranslation();
+
+  const {
+    secondsRemaining,
+    isWarningOpen: isSessionWarningOpen,
+    extendSession,
+  } = useSessionTimeout({
+    enabled: Boolean(selectedUser),
+    onTimeout: () => {
+      fetch("/api/session", { method: "DELETE" }).finally(() => {
+        const first = users.find((u) => u.id !== "staff-rm");
+        if (first) handleUserSelect(first);
+      });
+    },
+  });
 
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
@@ -799,6 +815,18 @@ export default function App(): JSX.Element {
       />
 
       {selectedUser && <AssistantChat user={selectedUser} />}
+
+      <SessionTimeoutDialog
+        isOpen={isSessionWarningOpen}
+        secondsRemaining={secondsRemaining}
+        onExtend={extendSession}
+        onLogout={() => {
+          fetch("/api/session", { method: "DELETE" }).finally(() => {
+            const first = users.find((u) => u.id !== "staff-rm");
+            if (first) handleUserSelect(first);
+          });
+        }}
+      />
     </>
   );
 }

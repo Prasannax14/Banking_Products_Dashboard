@@ -190,6 +190,33 @@
       - Realistic typing bounce animation and live character counter (`0/800`).
       - Regulatory disclaimer footer: *"AI responses are illustrative. Not financial, tax or legal advice."*
 
+12. **Engineering Quality: Playwright E2E, Storybook, Sentry & Observability (Phase 18):**
+    - **Playwright End-to-End Test Suite (`e2e/`):**
+      - Automated cross-browser tests configured across **Desktop Chrome (1440x900)** and **Mobile Safari (390x844)** in `playwright.config.ts`.
+      - *Loan Application Flow (`loan-application.spec.ts`):* Validates full 4-step wizard, purpose capture, document checklist, declaration check, and live product status tracking.
+      - *Fund Transfer Flow (`fund-transfer.spec.ts`):* Tests payee selection, amount limit bounds, demo OTP (`123456`), and settlement receipt generation.
+      - *Theme Persistence (`theme-persistence.spec.ts`):* Tests theme toggle switch, `localStorage` persistence, and zero-FOUC reload behavior.
+      - *Command Palette (`command-palette.spec.ts`):* Tests `Ctrl+K` shortcut, fuzzy search filtering, keyboard selection, and `Escape` dismissal.
+      - *Progressive Web App (`pwa-offline.spec.ts`):* Validates web manifest properties, icons, and theme colors.
+    - **Storybook Component Design System (`.storybook/`, `src/stories/`):**
+      - Interactive component stories configured with `@storybook/react-vite`:
+        - `LoanCalculator.stories.tsx`: Floating and fixed-rate loan configurations with live sliders and rate shock simulation.
+        - `AmortizationSchedule.stories.tsx`: Reducing-balance schedule with interactive prepayment sliders and SVG payoff curves.
+        - `TimelineDues.stories.tsx`: Alert bell popup with overdue, urgent, and upcoming financial obligations.
+        - `SpendingDonutChart.stories.tsx`: Zero-dependency SVG ring chart with segment hover focus and legend telemetry.
+        - `TransferModal.stories.tsx`: 4-step transfer modal in standalone design environment.
+        - `CommandPalette.stories.tsx`: Accessible combobox search interface.
+    - **Error Monitoring & Automated PII Scrubbing (`sentry.ts`, `ErrorBoundary.tsx`):**
+      - Configured via `@sentry/react` initialized exclusively when `VITE_SENTRY_DSN` is provided.
+      - Strict `beforeSend` privacy filter scrubbing Indian PAN cards (`[REDACTED_PAN]`), bank account numbers (`[REDACTED_ACCOUNT]`), phone numbers (`[REDACTED_PHONE]`), and email addresses from exceptions, breadcrumbs, and extra telemetry.
+      - Branded `ErrorBoundary` displaying friendly fallback UI with "Report this issue" and "Reload Application" recovery controls.
+    - **Health Check & Telemetry Endpoint (`GET /api/health`):**
+      - Public observability endpoint reporting system `uptime` (seconds), database mode (`connected` vs `fallback_in_memory`), process `memory` usage (RSS, heapTotal, heapUsed), version (`1.0.0`), and ISO timestamp.
+    - **Session Inactivity Timeout Warning (`SessionTimeoutDialog.tsx`, `useSessionTimeout.ts`):**
+      - Automated countdown trigger activating at **28 minutes** (2 minutes prior to 30-minute HMAC session expiration).
+      - Modal alertdialog with live mm:ss countdown (*"1:59 remaining"*).
+      - **"Extend Session"** control issuing a sliding session refresh to maintain active state without credential re-entry, or automated graceful logout on expiration.
+
 6. **Loan EMI Calculator & Rate Shock Analysis:**
    - Pure reducing-balance mathematical formula: $P \times r \times \frac{(1+r)^n}{(1+r)^n - 1}$.
    - Live interactive sliders for loan principal and tenure with formatted INR outputs (`aria-valuetext`).

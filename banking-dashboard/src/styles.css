@@ -6735,3 +6735,266 @@ html[data-theme="dark"] body {
     border-radius: 12px;
   }
 }
+
+
+/* =========================================================
+   Phase 18: Observability, Error Boundary & Session Timeout
+   ========================================================= */
+
+/* Session Timeout Dialog */
+.session-timeout-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  background: rgba(10, 37, 64, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: fadeIn 150ms ease forwards;
+}
+
+.session-timeout-dialog {
+  background: #ffffff;
+  border-radius: var(--radius);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  max-width: 440px;
+  width: 100%;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  animation: slideDown 180ms ease forwards;
+}
+
+.dark .session-timeout-dialog {
+  background: #0A2540;
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+}
+
+.session-timeout-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.session-timeout-icon {
+  font-size: 1.5rem;
+}
+
+.session-timeout-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--charcoal);
+}
+
+.dark .session-timeout-title {
+  color: #F8F9FA;
+}
+
+.session-timeout-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.session-timeout-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--slate);
+  line-height: 1.5;
+}
+
+.dark .session-timeout-text {
+  color: #94A3B8;
+}
+
+.session-countdown-display {
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+
+.dark .session-countdown-display {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.countdown-time {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--crimson);
+  letter-spacing: 0.04em;
+  font-family: monospace;
+}
+
+.session-timeout-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--slate);
+  text-align: center;
+}
+
+.dark .session-timeout-hint {
+  color: #94A3B8;
+}
+
+.session-timeout-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.btn-session-logout {
+  background: rgba(107, 114, 128, 0.1);
+  color: var(--charcoal);
+  border: 1px solid var(--line);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.dark .btn-session-logout {
+  color: #F8F9FA;
+}
+
+.btn-session-logout:hover {
+  background: rgba(107, 114, 128, 0.2);
+}
+
+.btn-session-extend {
+  background: var(--teal);
+  color: #0A2540;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.btn-session-extend:hover {
+  background: #00bf9f;
+  transform: translateY(-1px);
+}
+
+/* Error Boundary Fallback Screen */
+.error-boundary-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--pearl);
+}
+
+.error-boundary-card {
+  max-width: 480px;
+  width: 100%;
+  background: #ffffff;
+  border-radius: var(--radius);
+  padding: 32px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.dark .error-boundary-card {
+  background: #0A2540;
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.error-boundary-icon {
+  font-size: 2.5rem;
+}
+
+.error-boundary-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--charcoal);
+}
+
+.dark .error-boundary-title {
+  color: #F8F9FA;
+}
+
+.error-boundary-text {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--slate);
+  line-height: 1.5;
+}
+
+.dark .error-boundary-text {
+  color: #94A3B8;
+}
+
+.error-boundary-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.btn-report-issue {
+  background: rgba(0, 212, 178, 0.15);
+  color: #007a67;
+  border: 1px solid var(--teal);
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.dark .btn-report-issue {
+  color: var(--teal);
+}
+
+.btn-report-issue:hover {
+  background: var(--teal);
+  color: #0A2540;
+}
+
+.btn-reload-app {
+  background: var(--navy);
+  color: #ffffff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.btn-reload-app:hover {
+  background: #0F3356;
+}
+
+.error-reported-notice {
+  background: rgba(0, 135, 90, 0.12);
+  color: var(--emerald);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

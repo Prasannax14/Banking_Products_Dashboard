@@ -37,6 +37,7 @@ import {
   executeTransfer,
   getCardSettings,
   updateCardSettings,
+  isDatabaseMode,
 } from "./db.js";
 
 export interface RequestLike extends IncomingMessage {
@@ -795,6 +796,25 @@ export async function handlePostAssistant(
 }
 
 /**
+ * GET /api/health
+ * Observability endpoint returning uptime, database status, memory usage, and version.
+ */
+export async function handleGetHealth(
+  _req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  const dbStatus = isDatabaseMode() ? "connected" : "fallback_in_memory";
+  sendJson(res, 200, {
+    status: "ok",
+    uptime: Math.floor(process.uptime()),
+    database: dbStatus,
+    memory: process.memoryUsage(),
+    version: "1.0.0",
+    timestamp: new Date().toISOString(),
+  });
+}
+
+/**
  * Central API dispatcher for Vite middleware and serverless routes.
  */
 export async function handleApiRequest(
@@ -945,6 +965,15 @@ export async function handleApiRequest(
     }
     if (method === "POST") {
       await handlePostApplications(req, res);
+      return true;
+    }
+    sendJson(res, 405, { error: "Method not allowed" });
+    return true;
+  }
+
+  if (cleanPath === "/api/health") {
+    if (method === "GET") {
+      await handleGetHealth(req, res);
       return true;
     }
     sendJson(res, 405, { error: "Method not allowed" });
