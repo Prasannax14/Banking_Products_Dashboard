@@ -1,4 +1,4 @@
-import type { InterestType, ProductCategory } from './types';
+import type { InterestType, ProductCategory } from './types.js';
 
 export type TabFilter = 'all' | ProductCategory;
 export type SortOption = 'recommended' | 'name' | 'rate_asc' | 'limit_desc';

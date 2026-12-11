@@ -1,5 +1,5 @@
-import { checkLoanEligibility, type LoanEligibilityResult } from './eligibility';
-import type { DemoUser, Product } from './types';
+import { checkLoanEligibility, type LoanEligibilityResult } from './eligibility.js';
+import type { DemoUser, Product } from './types.js';
 
 export interface ScoreSimInputs {
   cardPaydownAmount: number;

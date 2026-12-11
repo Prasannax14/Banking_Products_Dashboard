@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getHealthPayload } from '../handlers/health';
+import { getHealthPayload } from '../handlers/health.js';
 
 describe('GET /api/health', () => {
   it('returns ok: true and reports memory mode when DATABASE_URL is unset', () => {

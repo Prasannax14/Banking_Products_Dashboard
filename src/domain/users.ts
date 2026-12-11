@@ -1,4 +1,4 @@
-import type { DemoUser } from './types';
+import type { DemoUser } from './types.js';
 
 export const DEMO_USERS: DemoUser[] = [
   {

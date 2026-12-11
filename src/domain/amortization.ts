@@ -1,4 +1,4 @@
-import { calculateEmi } from './emi';
+import { calculateEmi } from './emi.js';
 
 export interface AmortizationRow {
   month: number;

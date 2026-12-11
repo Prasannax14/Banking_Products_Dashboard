@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { formatINR, formatINRCompact } from '../../utils/format';
-import { addDays, formatDueRelative, formatISODate, getToday } from '../../utils/date';
-import { calculateEmi } from '../emi';
-import { checkLoanEligibility } from '../eligibility';
-import { PRODUCTS, getProductById } from '../products';
-import { DEMO_USERS, getDemoUserById } from '../users';
-import { getProductMetrics, getUserSummary } from '../summary';
-import { buildAmortizationSchedule } from '../amortization';
-import { getDues } from '../dues';
-import { simulateCreditScore } from '../scoreSim';
-import { getRecommendations } from '../recommend';
-import { parseUrlState, serializeUrlState } from '../urlState';
+import { formatINR, formatINRCompact } from '../../utils/format.js';
+import { addDays, formatDueRelative, formatISODate, getToday } from '../../utils/date.js';
+import { calculateEmi } from '../emi.js';
+import { checkLoanEligibility } from '../eligibility.js';
+import { PRODUCTS, getProductById } from '../products.js';
+import { DEMO_USERS, getDemoUserById } from '../users.js';
+import { getProductMetrics, getUserSummary } from '../summary.js';
+import { buildAmortizationSchedule } from '../amortization.js';
+import { getDues } from '../dues.js';
+import { simulateCreditScore } from '../scoreSim.js';
+import { getRecommendations } from '../recommend.js';
+import { parseUrlState, serializeUrlState } from '../urlState.js';
 
 function mustUser(id: string) {
   const u = getDemoUserById(id);

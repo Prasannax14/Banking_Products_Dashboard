@@ -6,6 +6,5 @@ dist/
 playwright-report/
 test-results/
 screenshots/
+.smoke-api-*
 *.log
-
-tsconfig.tsbuildinfo

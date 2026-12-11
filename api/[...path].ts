@@ -10,55 +10,55 @@ interface RouteEntry {
 const ROUTES: Record<string, RouteEntry> = {
   '/health': {
     methods: ['GET'],
-    load: () => import('../server/handlers/health'),
+    load: () => import('../server/handlers/health.js'),
   },
   '/products': {
     methods: ['GET'],
-    load: () => import('../server/handlers/products'),
+    load: () => import('../server/handlers/products.js'),
   },
   '/session': {
     methods: ['GET', 'POST', 'DELETE'],
-    load: () => import('../server/handlers/session'),
+    load: () => import('../server/handlers/session.js'),
   },
   '/users/me': {
     methods: ['GET'],
-    load: () => import('../server/handlers/users/me'),
+    load: () => import('../server/handlers/users/me.js'),
   },
   '/summary': {
     methods: ['GET'],
-    load: () => import('../server/handlers/summary'),
+    load: () => import('../server/handlers/summary.js'),
   },
   '/applications': {
     methods: ['GET', 'POST', 'PATCH'],
-    load: () => import('../server/handlers/applications'),
+    load: () => import('../server/handlers/applications.js'),
   },
   '/beneficiaries': {
     methods: ['GET', 'POST'],
-    load: () => import('../server/handlers/beneficiaries'),
+    load: () => import('../server/handlers/beneficiaries.js'),
   },
   '/transfers': {
     methods: ['POST'],
-    load: () => import('../server/handlers/transfers'),
+    load: () => import('../server/handlers/transfers.js'),
   },
   '/transactions': {
     methods: ['GET'],
-    load: () => import('../server/handlers/transactions'),
+    load: () => import('../server/handlers/transactions.js'),
   },
   '/cards/settings': {
     methods: ['GET', 'POST'],
-    load: () => import('../server/handlers/cards/settings'),
+    load: () => import('../server/handlers/cards/settings.js'),
   },
   '/reset': {
     methods: ['POST'],
-    load: () => import('../server/handlers/reset'),
+    load: () => import('../server/handlers/reset.js'),
   },
   '/assistant': {
     methods: ['POST'],
-    load: () => import('../server/handlers/assistant'),
+    load: () => import('../server/handlers/assistant.js'),
   },
   '/staff/overview': {
     methods: ['GET'],
-    load: () => import('../server/handlers/staff/overview'),
+    load: () => import('../server/handlers/staff/overview.js'),
   },
 };
 

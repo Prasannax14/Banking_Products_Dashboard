@@ -1,12 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { readJsonBody, sendJson } from '../lib/http';
+import { readJsonBody, sendJson } from '../lib/http.js';
 import {
   clearSessionCookie,
   MissingSecretError,
   readAndRefreshSession,
   setSessionCookie,
-} from '../lib/session';
-import { getStore } from '../lib/store';
+} from '../lib/session.js';
+import { getStore } from '../lib/store.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   try {

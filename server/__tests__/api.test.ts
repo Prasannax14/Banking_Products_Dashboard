@@ -1,19 +1,19 @@
 import { EventEmitter } from 'node:events';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearRateLimits } from '../lib/rateLimit';
-import { buildSeedTransactions } from '../lib/seedData';
-import { DEMO_USERS } from '../../src/domain/users';
-import sessionHandler from '../handlers/session';
-import summaryHandler from '../handlers/summary';
-import applicationsHandler from '../handlers/applications';
-import beneficiariesHandler from '../handlers/beneficiaries';
-import transfersHandler from '../handlers/transfers';
-import transactionsHandler from '../handlers/transactions';
-import cardSettingsHandler from '../handlers/cards/settings';
-import resetHandler from '../handlers/reset';
-import assistantHandler from '../handlers/assistant';
-import staffOverviewHandler from '../handlers/staff/overview';
+import { clearRateLimits } from '../lib/rateLimit.js';
+import { buildSeedTransactions } from '../lib/seedData.js';
+import { DEMO_USERS } from '../../src/domain/users.js';
+import sessionHandler from '../handlers/session.js';
+import summaryHandler from '../handlers/summary.js';
+import applicationsHandler from '../handlers/applications.js';
+import beneficiariesHandler from '../handlers/beneficiaries.js';
+import transfersHandler from '../handlers/transfers.js';
+import transactionsHandler from '../handlers/transactions.js';
+import cardSettingsHandler from '../handlers/cards/settings.js';
+import resetHandler from '../handlers/reset.js';
+import assistantHandler from '../handlers/assistant.js';
+import staffOverviewHandler from '../handlers/staff/overview.js';
 
 interface MockRes {
   statusCode: number;

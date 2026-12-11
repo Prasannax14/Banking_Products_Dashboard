@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { UserRole } from '../../src/domain/types';
+import type { UserRole } from '../../src/domain/types.js';
 
 export const SESSION_COOKIE_NAME = 'prasanna_session';
 export const SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes

@@ -1,6 +1,6 @@
-import { calculateEmi, maxPrincipalForEmi } from './emi';
-import type { DemoUser, Product } from './types';
-import { formatINR, formatINRCompact } from '../utils/format';
+import { calculateEmi, maxPrincipalForEmi } from './emi.js';
+import type { DemoUser, Product } from './types.js';
+import { formatINR, formatINRCompact } from '../utils/format.js';
 
 export interface EligibilityCheckItem {
   id: string;

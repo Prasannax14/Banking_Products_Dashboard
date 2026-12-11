@@ -1,5 +1,5 @@
-import { addDays, formatDueRelative, formatShortDate, getToday } from '../utils/date';
-import type { DemoUser, Product } from './types';
+import { addDays, formatDueRelative, formatShortDate, getToday } from '../utils/date.js';
+import type { DemoUser, Product } from './types.js';
 
 export type DueSeverity = 'overdue' | 'urgent' | 'soon' | 'upcoming';
 

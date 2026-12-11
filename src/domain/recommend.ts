@@ -1,5 +1,5 @@
-import { checkLoanEligibility } from './eligibility';
-import type { DemoUser, Product } from './types';
+import { checkLoanEligibility } from './eligibility.js';
+import type { DemoUser, Product } from './types.js';
 
 export interface RecommendationItem {
   product: Product;

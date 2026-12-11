@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { enforceWriteRateLimit, requireSession, sendJson } from '../lib/http';
-import { DomainError, getStore } from '../lib/store';
+import { enforceWriteRateLimit, requireSession, sendJson } from '../lib/http.js';
+import { DomainError, getStore } from '../lib/store.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (req.method !== 'POST') {

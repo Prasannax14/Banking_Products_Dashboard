@@ -1,6 +1,6 @@
-import { DEMO_USERS } from '../../src/domain/users';
-import type { Beneficiary, CardSettings, DemoUser, LedgerTransaction } from '../../src/domain/types';
-import { addDays, formatISODate, getToday } from '../../src/utils/date';
+import { DEMO_USERS } from '../../src/domain/users.js';
+import type { Beneficiary, CardSettings, DemoUser, LedgerTransaction } from '../../src/domain/types.js';
+import { addDays, formatISODate, getToday } from '../../src/utils/date.js';
 
 export function buildSeedBeneficiaries(user: DemoUser): Beneficiary[] {
   return [

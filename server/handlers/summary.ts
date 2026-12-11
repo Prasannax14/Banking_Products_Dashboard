@@ -1,10 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { checkLoanEligibility } from '../../src/domain/eligibility';
-import { getDues } from '../../src/domain/dues';
-import { getRecommendations } from '../../src/domain/recommend';
-import { getUserSummary } from '../../src/domain/summary';
-import { requireSession, sendJson } from '../lib/http';
-import { getCatalogProducts, getStore } from '../lib/store';
+import { checkLoanEligibility } from '../../src/domain/eligibility.js';
+import { getDues } from '../../src/domain/dues.js';
+import { getRecommendations } from '../../src/domain/recommend.js';
+import { getUserSummary } from '../../src/domain/summary.js';
+import { requireSession, sendJson } from '../lib/http.js';
+import { getCatalogProducts, getStore } from '../lib/store.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (req.method !== 'GET') {

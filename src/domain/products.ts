@@ -1,4 +1,4 @@
-import type { InterestType, Product } from './types';
+import type { InterestType, Product } from './types.js';
 
 export const INTEREST_TYPES: Record<InterestType, { label: string; description: string }> = {
   fixed: {

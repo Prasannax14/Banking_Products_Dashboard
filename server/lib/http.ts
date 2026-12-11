@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { MissingSecretError, readAndRefreshSession, type SessionPayload } from './session';
-import { checkRateLimit } from './rateLimit';
+import { MissingSecretError, readAndRefreshSession, type SessionPayload } from './session.js';
+import { checkRateLimit } from './rateLimit.js';
 
 export function sendJson(res: ServerResponse, status: number, data: unknown): void {
   res.statusCode = status;

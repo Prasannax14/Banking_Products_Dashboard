@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { neon, Pool } from '@neondatabase/serverless';
-import { DEMO_USERS } from '../src/domain/users';
-import { buildSeedBeneficiaries, buildSeedCardSettings, buildSeedTransactions } from '../server/lib/seedData';
+import { DEMO_USERS } from '../src/domain/users.js';
+import { buildSeedBeneficiaries, buildSeedCardSettings, buildSeedTransactions } from '../server/lib/seedData.js';
 
 async function main() {
   const dbUrl = process.env.DATABASE_URL?.trim();

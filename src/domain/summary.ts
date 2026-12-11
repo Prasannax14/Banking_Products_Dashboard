@@ -1,6 +1,6 @@
-import { addDays, formatDueRelative, formatShortDate, getToday } from '../utils/date';
-import { formatINR } from '../utils/format';
-import type { DemoUser, HoldingStatus, LoanApplication, Product, ProductMetric } from './types';
+import { addDays, formatDueRelative, formatShortDate, getToday } from '../utils/date.js';
+import { formatINR } from '../utils/format.js';
+import type { DemoUser, HoldingStatus, LoanApplication, Product, ProductMetric } from './types.js';
 
 export interface UserSummary {
   availableBalance: number;

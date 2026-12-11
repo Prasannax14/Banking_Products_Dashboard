@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
-import { checkLoanEligibility } from '../../src/domain/eligibility';
-import { getProductById, PRODUCTS } from '../../src/domain/products';
+import { checkLoanEligibility } from '../../src/domain/eligibility.js';
+import { getProductById, PRODUCTS } from '../../src/domain/products.js';
 import type {
   ApplicationStatus,
   Beneficiary,
@@ -9,10 +9,10 @@ import type {
   DemoUser,
   LedgerTransaction,
   LoanApplication,
-} from '../../src/domain/types';
-import { getDemoUserById } from '../../src/domain/users';
-import { formatISODate, getToday } from '../../src/utils/date';
-import { buildSeedBeneficiaries, buildSeedCardSettings, buildSeedTransactions, cloneDemoUsers } from './seedData';
+} from '../../src/domain/types.js';
+import { getDemoUserById } from '../../src/domain/users.js';
+import { formatISODate, getToday } from '../../src/utils/date.js';
+import { buildSeedBeneficiaries, buildSeedCardSettings, buildSeedTransactions, cloneDemoUsers } from './seedData.js';
 
 export const DAILY_TRANSFER_LIMIT = 100000;
 
