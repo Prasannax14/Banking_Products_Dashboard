@@ -7,5 +7,3 @@ playwright-report/
 test-results/
 screenshots/
 *.log
-
-tsconfig.tsbuildinfo

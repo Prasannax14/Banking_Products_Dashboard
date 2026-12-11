@@ -35,13 +35,16 @@ A portfolio-grade, responsive demo banking dashboard built from scratch with **R
 
 ## Architecture
 
+Vercel Hobby limits deployments to 12 functions, so all API routes run through one router function (`api/[...path].ts`), which dispatches to lazy-loaded handlers in `server/handlers/` backed by shared helpers in `server/lib/`.
+
 ```mermaid
 flowchart LR
-  UI["React 18 + TS UI (Lazy Dialogs)"] -->|fetch + httpOnly cookie| API["Vercel Serverless /api/*"]
-  API -->|Pure Domain Logic| Domain["src/domain/* (EMI, Eligibility, Summary)"]
-  API -->|DATABASE_URL set| PG["Postgres (@neondatabase/serverless)"]
-  API -->|DATABASE_URL unset| Mem["MemoryBankStore (Demo Banner)"]
-  API -->|ANTHROPIC_API_KEY| Claude["Anthropic Messages API / Offline Fallback"]
+  UI["React 18 + TS UI (Lazy Dialogs)"] -->|fetch + httpOnly cookie| Router["api/[...path].ts (Single Vercel Function)"]
+  Router --> Handlers["server/handlers/* + server/lib/*"]
+  Handlers -->|Pure Domain Logic| Domain["src/domain/* (EMI, Eligibility, Summary)"]
+  Handlers -->|DATABASE_URL set| PG["Postgres (@neondatabase/serverless)"]
+  Handlers -->|DATABASE_URL unset| Mem["MemoryBankStore (Demo Banner)"]
+  Handlers -->|ANTHROPIC_API_KEY| Claude["Anthropic Messages API / Offline Fallback"]
 ```
 
 ---
@@ -82,7 +85,7 @@ PostgreSQL schema in `db/schema.sql`:
 
 ## Testing & Quality Gates
 
-- **Unit & API Tests (Vitest)**: 28 tests across `api/health.test.ts`, `src/i18n/translations.test.ts`, `src/domain/__tests__/domain.test.ts`, and `api/api.test.ts`.
+- **Unit & API Tests (Vitest)**: 28 tests across `server/__tests__/health.test.ts`, `src/i18n/translations.test.ts`, `src/domain/__tests__/domain.test.ts`, and `server/__tests__/api.test.ts`.
 - **E2E Functional Tests (Playwright)**: 12 tests (`tests/e2e/functions.spec.ts`) across desktop (1280×800) and mobile (390×844).
 - **E2E Layout & A11y Tests (Playwright + Axe)**: 11 tests (`tests/e2e/layout.spec.ts`) across 320, 390, 768, 1024, and 1440 px in light and dark mode.
 - **CSS Token Gate**: `npm run check:css` verifies zero hard-coded colours outside `src/styles/tokens.css`.

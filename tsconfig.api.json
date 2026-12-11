@@ -17,5 +17,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["node"]
   },
-  "include": ["api", "db", "src/domain", "src/utils"]
+  "include": ["api", "server", "db", "src/domain", "src/utils"]
 }
