@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run check:css
+      - run: npm test
+      - run: npm run build
+      - name: Verify no secrets in dist
+        run: |
+          if grep -rnE "SESSION_SECRET|ANTHROPIC_API_KEY|DATABASE_URL" dist/; then
+            echo "Secret name or value leaked into dist/"
+            exit 1
+          fi
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E
+        run: npm run test:e2e

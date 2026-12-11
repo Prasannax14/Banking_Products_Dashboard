@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Prasanna — Banking Products Dashboard</title>
+    <meta name="description" content="Prasanna Banking Products Dashboard — fictional demo banking experience for exploring savings, cards, loans, wealth, transfers, and eligibility." />
+    <meta name="theme-color" content="#0A2540" />
+    <meta property="og:title" content="Prasanna — Banking Products Dashboard" />
+    <meta property="og:description" content="Explore fictional banking products, real-time eligibility, EMI calculators, and simulated transfers." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('prasanna_theme') || 'system';
+          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <div style="padding: 24px; font-family: sans-serif; text-align: center;">
+        Prasanna Banking Products Dashboard requires JavaScript to run. Please enable JavaScript in your browser.
+      </div>
+    </noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
